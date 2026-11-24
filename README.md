@@ -4,6 +4,9 @@ Scans meme-coin pairs on **Robinhood Chain (4663)**, **Solana**, **Base (8453)**
 **BNB Chain (56)**, scores them against a tiered evidence model, and explains every
 verdict in plain English.
 
+It also tracks the **callout rewards program** — your calls, what tailed them, and what
+they paid — see [Callouts](#callouts).
+
 It flags setups. It does not place trades — see [Execution](#execution).
 
 ## Quickstart
@@ -99,11 +102,46 @@ to a labelled placeholder naming the missing file rather than showing a broken i
 The terminal gets the same identity: `src/banner.ts` prints an ASCII reaching-hands
 motif on boot, with colour suppressed when stdout isn't a TTY or `NO_COLOR` is set.
 
+## Callouts
+
+The rewards program pays you for calls other people tail. You take the position, post
+the call, get it in front of people who can tail it, and it pays out relative to the
+volume that followed you in — provided the call is still in profit on the next-day check.
+
+Two views carry it. **Playbook** is the written version: the gates to clear before a call
+counts (real account, deposits, a genuine trade history), the four-step loop, what sets
+the multiplier, and the rules that keep you in the diamond pot rather than the degen one.
+**Callouts** is the operational one: log a call, fill in tail volume and the next-day
+result when you know them, and watch the weekly cap, hit rate and pot status follow.
+
+It also watches for the two shapes that make a real account look like a farm: calls you
+mark as cross-tailed, and one handle turning up on nearly every call you make. Both are
+visible in your own log before anyone else flags them.
+
+> **The program's terms are your notes, not quoted terms.** The reward rate, the
+> multipliers, the reward window and the weekly cap all live in
+> `state/callout-settings.json` and are editable from the Playbook tab. Every figure the
+> dashboard derives is arithmetic on those assumptions and your own inputs — a model to
+> check against what actually lands, not a promise. Correct them as you learn the real
+> numbers.
+
+`state/callouts.jsonl` is append-only, like the evaluation log: a resolve or an edit
+appends a patch rather than rewriting the file, and rows are folded by id on read.
+
+**Writes are loopback-only.** The dashboard binds `0.0.0.0` so it is reachable across the
+network and from a Replit deploy. Reads stay open; `POST`/`PATCH`/`DELETE` on the callout
+endpoints are refused from anywhere but localhost unless you set
+`CALLOUTS_ALLOW_REMOTE_WRITE=1`. Exposing the dashboard should not expose an append to
+your own log.
+
 ## Dashboard
 
-Five views at `http://localhost:5173`, all sharing the filter bar (chain, verdict,
-min score, time window, free-text search over tokens/addresses/traders):
+Seven views at `http://localhost:5173`. The filter bar (chain, verdict, min score, time
+window, free-text search over tokens/addresses/traders) applies to the five scanner views
+and is hidden on the two callout ones:
 
+- **Callouts** — the callout log and its weekly guardrails. See above.
+- **Playbook** — how the rewards program works, and the settings behind every estimate.
 - **Opportunities** — every evaluation with its full evidence breakdown, tier by tier.
 - **Traders** — ranked by *hit rate in your own log*: the share of a trader's observed
   buys that cleared every hard gate. That is a different question from PnL, and a more
@@ -119,6 +157,10 @@ min score, time window, free-text search over tokens/addresses/traders):
 
 JSON API behind it: `/api/setups`, `/api/traders`, `/api/tokens`, `/api/gates`,
 `/api/summary`, `/api/leaderboard`, `/api/health` — all accept the same filter params.
+
+The callout endpoints are separate and take no filters: `/api/callouts`
+(`GET` list + derived stats, `POST` create, `PATCH` update, `DELETE?id=`) and
+`/api/callouts/settings` (`GET`, `PUT`).
 
 ## How it decides
 

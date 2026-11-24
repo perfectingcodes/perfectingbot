@@ -95,6 +95,8 @@ main{min-width:0}
 .crumb h2{margin:0;font:600 17px/1.2 var(--sans);letter-spacing:-.1px}
 .crumb p{margin:0;color:var(--ink-3);font-size:12px}
 .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-bottom:12px}
+/* display:flex above outranks the UA [hidden] rule, so state it explicitly */
+.filters[hidden]{display:none}
 .field{display:flex;align-items:center;gap:6px;background:var(--raise);border:1px solid var(--line);
   border-radius:var(--r-sm);padding:0 4px 0 9px;transition:border-color .14s}
 .field:focus-within{border-color:var(--line-strong)}
@@ -193,6 +195,72 @@ td.num{font:500 12px/1 var(--mono);text-align:right}
 .spark i{width:4px;border-radius:2px;background:var(--ink-3);min-height:3px}
 .spark i.SETUP{background:var(--good)}.spark i.WATCH{background:var(--warn)}.spark i.REJECT{background:var(--crit)}
 
+
+/* ─── callouts: controls, gates, steps ───────────────────────────────────── */
+.btn{background:var(--raise-2);border:1px solid var(--line-strong);color:var(--ink);
+  font:500 12px/1 var(--sans);padding:8px 13px;border-radius:var(--r-sm);cursor:pointer;
+  transition:border-color .14s,background .14s,color .14s}
+.btn:hover{border-color:var(--line-strong);background:var(--raise)}
+.btn.primary{background:rgba(53,224,138,.11);border-color:rgba(53,224,138,.38);color:var(--brand)}
+.btn.primary:hover{background:rgba(53,224,138,.19)}
+.btn.sm{padding:5px 9px;font-size:11px;font-family:var(--mono)}
+.btn.good{color:var(--good);border-color:rgba(47,191,95,.32)}
+.btn.crit{color:var(--crit);border-color:rgba(226,80,78,.32)}
+.btn[aria-pressed="true"]{background:var(--raise);border-color:var(--line-strong);color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+
+.verdict.o-profit{background:rgba(47,191,95,.13);color:var(--good)}
+.verdict.o-loss{background:rgba(226,80,78,.12);color:var(--crit)}
+.verdict.o-pending{background:rgba(250,178,25,.13);color:var(--warn)}
+
+.pot{display:inline-flex;align-items:center;gap:6px;font:600 10px/1 var(--sans);
+  letter-spacing:.9px;text-transform:uppercase;padding:5px 10px;border-radius:20px}
+.pot.diamond{background:rgba(57,135,229,.15);color:var(--t1)}
+.pot.degen{background:rgba(250,178,25,.14);color:var(--warn)}
+.pot.unknown{background:var(--raise-2);color:var(--ink-3)}
+
+.strip{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--r);padding:12px 15px;margin-bottom:16px;
+  font-size:12px;color:var(--ink-2)}
+.strip .lead{font:600 10px/1 var(--sans);letter-spacing:.8px;text-transform:uppercase;color:var(--ink-3)}
+
+.flag{background:var(--surface);border:1px solid var(--line);border-left:2px solid var(--warn);
+  border-radius:var(--r);padding:11px 15px;margin-bottom:8px;font-size:12px;color:var(--ink-2);line-height:1.6}
+.flag b{display:block;margin-bottom:3px;color:var(--warn);
+  font:600 10px/1 var(--sans);letter-spacing:.8px;text-transform:uppercase}
+
+.gates{display:grid;gap:1px}
+.gate{display:grid;grid-template-columns:18px 1fr auto;gap:11px;align-items:center;
+  padding:10px 12px;border-radius:7px}
+.gate:hover{background:var(--raise-2)}
+.gate .mk{text-align:center;font:600 12px/1 var(--mono)}
+.gate.pass .mk{color:var(--good)}
+.gate.fail .mk{color:var(--ink-3)}
+.gate b{font:500 12px/1.4 var(--sans)}
+.gate .says{font:400 11px/1.4 var(--mono);color:var(--ink-3)}
+
+.steps{display:grid;gap:9px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:25px 1fr;gap:13px;
+  padding:13px 15px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.steps li::before{content:counter(s);font:600 11px/23px var(--mono);color:var(--brand);
+  background:var(--raise-2);border-radius:7px;text-align:center;height:23px}
+/* Only the step title is a block — bold inside the body text must stay inline. */
+.steps li > div > b:first-child{display:block;font:600 13px/1.4 var(--sans);margin-bottom:3px}
+.steps p{margin:0;color:var(--ink-2);font-size:12px;line-height:1.65}
+
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:9px;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  padding:15px;margin-bottom:18px}
+.form .field,.setgrid .field{background:var(--raise)}
+.field.col{flex-direction:column;align-items:stretch;gap:0;padding:6px 10px}
+.field.col input,.field.col select{padding:3px 0;width:100%}
+.form .wide{grid-column:1/-1}
+.form-actions{grid-column:1/-1;display:flex;gap:9px;align-items:center;flex-wrap:wrap;
+  border-top:1px solid var(--line);padding-top:13px;margin-top:2px}
+.form-actions .hint{color:var(--ink-3);font:400 11px/1.5 var(--mono)}
+.setgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:9px;margin-bottom:12px}
+.ok{color:var(--good);font:400 11px/1 var(--mono)}
+
 /* ─── misc ───────────────────────────────────────────────────────────────── */
 .note{background:var(--surface);border:1px solid var(--line);border-left:2px solid var(--brand);
   border-radius:var(--r);padding:13px 16px;margin-bottom:16px;color:var(--ink-2);font-size:12px;line-height:1.65}
@@ -237,12 +305,14 @@ td.num{font:500 12px/1 var(--mono);text-align:right}
       <div class="avatar ph" id="avatar-ph">avatar<br>.png</div>
       <div>
         <div class="wordmark">perfecting<i>_</i></div>
-        <div class="role">setup scanner</div>
+        <div class="role">trading home base</div>
       </div>
     </div>
   </div>
   <nav id="tabs">
-    <button data-tab="opps" aria-selected="true"><span class="ico">◈</span>Opportunities<span class="n" id="n-opps"></span></button>
+    <button data-tab="callouts" aria-selected="true"><span class="ico">◆</span>Callouts<span class="n" id="n-callouts"></span></button>
+    <button data-tab="playbook" aria-selected="false"><span class="ico">❏</span>Playbook</button>
+    <button data-tab="opps" aria-selected="false"><span class="ico">◈</span>Opportunities<span class="n" id="n-opps"></span></button>
     <button data-tab="traders" aria-selected="false"><span class="ico">◇</span>Traders<span class="n" id="n-traders"></span></button>
     <button data-tab="tokens" aria-selected="false"><span class="ico">◎</span>Tokens<span class="n" id="n-tokens"></span></button>
     <button data-tab="gates" aria-selected="false"><span class="ico">▤</span>Gates</button>
@@ -258,7 +328,7 @@ td.num{font:500 12px/1 var(--mono);text-align:right}
 <main>
   <div class="topbar">
     <div class="crumb"><h2 id="page-title">Opportunities</h2><p id="page-sub"></p></div>
-    <div class="filters">
+    <div class="filters" id="filters">
       <div class="field"><span>chain</span><select id="f-chain"><option value="all">all</option><option>robinhood</option><option>solana</option><option>base</option><option>bsc</option></select></div>
       <div class="field"><span>found by</span><select id="f-source"><option value="all">all</option><option value="stream">smart money</option><option value="discovery">volume</option></select></div>
       <div class="field"><span>verdict</span><select id="f-label"><option value="all">all</option><option>SETUP</option><option>WATCH</option><option>REJECT</option></select></div>
@@ -269,7 +339,9 @@ td.num{font:500 12px/1 var(--mono);text-align:right}
     </div>
   </div>
   <div class="wrap">
-    <div id="view-opps"></div>
+    <div id="view-callouts"></div>
+    <div id="view-playbook" hidden></div>
+    <div id="view-opps" hidden></div>
     <div id="view-traders" hidden></div>
     <div id="view-tokens" hidden></div>
     <div id="view-gates" hidden></div>
@@ -287,6 +359,8 @@ const TIER = { 1:{name:"On-chain truth",  v:"--t1"},
                2:{name:"Smart money",     v:"--t2"},
                3:{name:"Social",          v:"--t3"} };
 const PAGE = {
+  callouts:["Callouts","your calls, what tailed them, and what they paid"],
+  playbook:["Playbook","how the rewards program works and how to stay in the diamond pot"],
   opps:   ["Opportunities","every evaluation, newest first — rejects included"],
   traders:["Traders","ranked by what actually cleared the gates here"],
   tokens: ["Tokens","one row per token, with how the read changed over time"],
@@ -298,7 +372,7 @@ const ago = t => { const s=(Date.now()-t)/1000;
   if(s<60) return Math.round(s)+"s"; if(s<3600) return Math.round(s/60)+"m";
   if(s<86400) return Math.round(s/3600)+"h"; return Math.round(s/86400)+"d"; };
 
-let tab = "opps";
+let tab = "callouts";
 let sortState = { traders:{key:"hitRate",dir:-1}, tokens:{key:"lastSeen",dir:-1}, gates:{key:"vetoed",dir:-1} };
 
 /* ── your images drive the identity; both optional ── */
@@ -339,6 +413,7 @@ const api = p => fetch(`/api/${p}?${query()}`).then(r=>r.json());
 
 async function refresh(){
   const [t,s] = PAGE[tab]; $("#page-title").textContent = t; $("#page-sub").textContent = s;
+  $("#filters").hidden = tab === "callouts" || tab === "playbook";
   try{
     const h = await fetch("/api/health").then(r=>r.json());
     $("#scanner-state").innerHTML = `<span class="dot ${h.scanner?"on":"off"}"></span>` +
@@ -346,6 +421,8 @@ async function refresh(){
     $("#sys-evals").textContent = h.evaluations;
   }catch{ $("#scanner-state").innerHTML = `<span class="dot off"></span>server down`; }
 
+  if(tab==="callouts") return renderCallouts();
+  if(tab==="playbook") return renderPlaybook();
   if(tab==="opps") return renderOpps();
   if(tab==="traders") return renderTraders();
   if(tab==="tokens") return renderTokens();
@@ -540,6 +617,306 @@ async function renderConfig(){
     </tbody></table></div>`;
 }
 
+
+/* ── callouts ──────────────────────────────────────────────────────────────
+   Bookkeeping over state/callouts.jsonl. Every money figure here is arithmetic
+   on your own inputs and the parameters in the Playbook tab — none of it is a
+   quoted term from the program, so it is labelled an estimate throughout. */
+const CO = { rows: [], stats: null, settings: null };
+let coMsg = "";
+
+async function loadCO(){
+  const d = await fetch("/api/callouts").then(r=>r.json());
+  CO.rows = d.rows ?? []; CO.stats = d.stats; CO.settings = d.settings;
+  return CO;
+}
+const coWrite = (method, body, qs="") =>
+  fetch("/api/callouts"+qs, { method,
+    headers: body ? {"content-type":"application/json"} : undefined,
+    body: body ? JSON.stringify(body) : undefined })
+  .then(async r => { const d = await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(d.error || `HTTP ${r.status}`); return d; });
+
+const money = n => "$" + Number(n||0).toLocaleString(undefined,{maximumFractionDigits:2});
+const pctOf = n => n==null ? "—" : Math.round(n*100)+"%";
+const dtShort = t => new Date(t).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+const forInput = t => { const d=new Date(t), z=n=>String(n).padStart(2,"0");
+  return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
+const edgeName = (e,s) => e==="promo" ? `${s.multipliers.promo}× ${s.promoLabel}`
+  : e==="boosted" ? `${s.multipliers.boosted}× boosted` : `${s.multipliers.standard}× standard`;
+const estOf = (c,s) => c.tailVolumeUsd * (s.rewardRatePct/100) * (s.multipliers[c.edge] ?? 1);
+
+async function renderCallouts(){
+  // Re-render replaces the whole list, which would collapse the row you are editing
+  // right as you tab out of a field. Carry the open rows across.
+  const open = new Set([...document.querySelectorAll("#view-callouts details[open]")].map(d=>d.dataset.id));
+  const { rows, stats:st, settings:s } = await loadCO();
+  $("#n-callouts").textContent = st.thisWeek || "";
+  const win = `${s.windowStartHour}:00–${s.windowEndHour}:00`;
+
+  const capCls = st.thisWeek >= s.weeklyCap ? "crit" : st.thisWeek >= s.weeklyWarnAt ? "warn" : "";
+  const tiles = `<div class="tiles">
+    <div class="tile" data-tip="Calls posted since Monday. The cap is the point of the program — fewer, better calls is what keeps you out of the degen pot.">
+      <div class="k">this week</div><div class="v ${capCls}">${st.thisWeek}<span style="font:400 13px var(--mono);color:var(--ink-3)">/${s.weeklyCap}</span></div>
+      <div class="sub">resets monday</div></div>
+    <div class="tile" data-tip="Share of resolved calls that were in profit on the next-day check.">
+      <div class="k">hit rate</div>
+      <div class="v ${st.hitRate==null?"":st.hitRate>=s.diamondHitRate?"good":"warn"}">${pctOf(st.hitRate)}</div>
+      <div class="sub">${st.wins}/${st.resolved} resolved</div></div>
+    <div class="tile"><div class="k">tail volume</div><div class="v">${money(st.tailVolumeUsd)}</div>
+      <div class="sub">${money(st.avgTailUsd)} avg</div></div>
+    <div class="tile" data-tip="Estimate on resolved calls only, at the rate and multipliers set in the Playbook tab.">
+      <div class="k">earned est.</div><div class="v good">${money(st.earnedUsd)}</div><div class="sub">resolved only</div></div>
+    <div class="tile" data-tip="Projected value of calls the next-day check hasn't scored yet. Not banked.">
+      <div class="k">in flight</div><div class="v">${money(st.projectedUsd)}</div><div class="sub">${st.pending} unresolved</div></div>
+    <div class="tile"><div class="k">pot</div><div style="margin-top:9px"><span class="pot ${st.pot}">${st.pot}</span></div>
+      <div class="sub">${st.pot==="unknown"?"resolve a call":st.pot==="diamond"?"performing + under cap":"needs a better hit rate"}</div></div>
+  </div>`;
+
+  const openGates = st.gates.filter(g=>!g.passed).length;
+  const strip = `<div class="strip">
+    <span class="lead">reward window</span>
+    <span>${win} local · <b style="color:var(${st.windowOpen?"--good":"--ink-3"})">${st.windowOpen?"open now":"closed"}</b></span>
+    <span class="lead">eligibility</span>
+    <span>${st.eligible ? `<span class="ok">✓ ready to call</span>`
+      : `<span style="color:var(--warn)">${openGates} gate${openGates===1?"":"s"} still open — see Playbook</span>`}</span>
+    <span class="lead" style="margin-left:auto">logged</span><span>${st.total}</span>
+  </div>`;
+
+  const flags = st.flags.map(f=>`<div class="flag"><b>${esc(f.name)}</b>${esc(f.detail)}</div>`).join("");
+
+  const form = `<div class="form">
+    <div class="field col"><span>token</span><input id="co-symbol" placeholder="TICKER" maxlength="24"></div>
+    <div class="field col"><span>chain</span><select id="co-chain">
+      <option value="solana">solana</option><option value="base">base</option>
+      <option value="robinhood">robinhood</option><option value="bsc">bsc</option></select></div>
+    <div class="field col"><span>mcap at call</span><input id="co-mcap" type="number" min="0" step="any" placeholder="0"></div>
+    <div class="field col"><span>your entry</span><input id="co-entry" type="number" min="0" step="any" placeholder="0"></div>
+    <div class="field col"><span>multiplier</span><select id="co-edge">
+      <option value="standard">${esc(s.multipliers.standard)}× standard</option>
+      <option value="boosted">${esc(s.multipliers.boosted)}× boosted / high mcap</option>
+      <option value="promo">${esc(s.multipliers.promo)}× ${esc(s.promoLabel)}</option></select></div>
+    <div class="field col"><span>posted at</span><input id="co-at" type="datetime-local" value="${forInput(Date.now())}"></div>
+    <div class="field col"><span>mint / address</span><input id="co-addr" placeholder="optional" maxlength="96"></div>
+    <div class="field col wide"><span>notes</span><input id="co-notes" placeholder="why this one" maxlength="400"></div>
+    <div class="form-actions">
+      <button class="btn primary" data-co="add">Log callout</button>
+      <span class="hint">${coMsg ? esc(coMsg) : `tail volume and the next-day result get filled in on the row, once you know them`}</span>
+    </div>
+  </div>`;
+  coMsg = "";
+
+  const cards = !rows.length
+    ? `<div class="empty">No callouts logged yet. Buy first, post inside the window, then log it here.</div>`
+    : rows.map(c=>{
+      const est = estOf(c,s);
+      const late = !((new Date(c.calledAt).getHours() >= s.windowStartHour) && (new Date(c.calledAt).getHours() < s.windowEndHour));
+      return `<details class="card" data-id="${esc(c.id)}"${open.has(c.id)?" open":""}>
+        <summary>
+          <span class="scorecell"><span class="n" style="font-size:15px;color:var(--ink-2)">${esc(c.edge==="standard"?"1×":(s.multipliers[c.edge]??1)+"×")}</span>
+            <span class="of">${esc(c.edge)}</span></span>
+          <span class="idcell"><span class="sym">${esc(c.token.symbol)}</span>
+            <span class="sub"><span class="pill">${esc(c.chain)}</span>
+              ${c.mcapAtCallUsd?`<span class="pill">${usd(c.mcapAtCallUsd)} mcap</span>`:""}
+              ${c.entryUsd?`<span class="pill">${usd(c.entryUsd)} in</span>`:""}
+              ${late?`<span class="pill" style="color:var(--warn)" data-tip="Posted outside the ${win} reward window">off-window</span>`:""}
+              ${c.reciprocal?`<span class="pill" style="color:var(--crit)" data-tip="Marked as cross-tailed — the pattern that reads as a farm">cross-tailed</span>`:""}
+            </span></span>
+          <span class="meters"><div class="meter"><span class="lbl">tail volume</span>
+            <span class="val">${money(c.tailVolumeUsd)}</span></div>
+            <div class="meter"><span class="lbl">est. reward</span><span class="val">${money(est)}</span></div></span>
+          <span class="endcell"><span class="verdict o-${c.outcome}">${c.outcome}</span>
+            <time data-tip="${esc(new Date(c.calledAt).toLocaleString())}">${dtShort(c.calledAt)}</time></span>
+        </summary>
+        <div class="body">
+          <div class="meta">${esc(c.token.address ?? "no address recorded")}${c.notes?` · ${esc(c.notes)}`:""}</div>
+          <div class="setgrid">
+            <div class="field col"><span>tail volume</span>
+              <input type="number" min="0" step="any" value="${c.tailVolumeUsd||""}" placeholder="0" data-field="tailVolumeUsd" data-id="${esc(c.id)}"></div>
+            <div class="field col"><span>tailed by (comma separated)</span>
+              <input value="${esc(c.tailers.join(", "))}" placeholder="handles" data-field="tailers" data-id="${esc(c.id)}"></div>
+          </div>
+          <div class="form-actions" style="border:0;padding:0;margin:0">
+            <span class="lead" style="font:600 10px/1 var(--sans);letter-spacing:.8px;text-transform:uppercase;color:var(--ink-3)">next-day result</span>
+            <button class="btn sm good" aria-pressed="${c.outcome==="profit"}" data-co="out" data-id="${esc(c.id)}" data-v="profit">profit</button>
+            <button class="btn sm crit" aria-pressed="${c.outcome==="loss"}" data-co="out" data-id="${esc(c.id)}" data-v="loss">loss</button>
+            <button class="btn sm" aria-pressed="${c.outcome==="pending"}" data-co="out" data-id="${esc(c.id)}" data-v="pending">pending</button>
+            <label class="check" style="margin-left:6px"><input type="checkbox" ${c.reciprocal?"checked":""}
+              data-field="reciprocal" data-id="${esc(c.id)}">cross-tailed</label>
+            <button class="btn sm" style="margin-left:auto;color:var(--ink-3)" data-co="del" data-id="${esc(c.id)}">delete</button>
+          </div>
+        </div></details>`;
+    }).join("");
+
+  $("#view-callouts").innerHTML = tiles + strip + flags + form
+    + `<div class="sectionhead">the log</div>` + cards;
+}
+
+async function renderPlaybook(){
+  const { stats:st, settings:s } = await loadCO();
+  const win = `${s.windowStartHour}:00–${s.windowEndHour}:00`;
+  const g = (i) => st.gates[i];
+  const gateRow = (i, key, action) => `<div class="gate ${g(i).passed?"pass":"fail"}">
+    <span class="mk">${g(i).passed?"✓":"·"}</span>
+    <span><b>${esc(g(i).name)}</b><br><span class="says">${esc(g(i).detail)}</span></span>
+    ${action}</div>`;
+
+  $("#view-playbook").innerHTML = `
+  <div class="note"><b>What this is.</b> The program pays you for calls other people tail. You take a
+    position, post the call, get it in front of people who can tail it, and it pays out relative to how
+    much volume followed you in — provided the call is still in profit on the next-day check. The
+    parameters below are <b>your notes on how the program currently works</b>, not quoted terms, so every
+    figure this dashboard derives is an estimate to check against what actually lands.</div>
+
+  <div class="sectionhead">before your first call</div>
+  <div class="panel" style="padding:6px"><div class="gates">
+    ${gateRow(0,"accountVerified",`<button class="btn sm" data-co="gate" data-k="accountVerified">${st.gates[0].passed?"undo":"mark done"}</button>`)}
+    ${gateRow(1,"funded",`<button class="btn sm" data-co="gate" data-k="funded">${st.gates[1].passed?"undo":"mark done"}</button>`)}
+    ${gateRow(2,"tradeCount",`<span class="field col" style="width:120px"><span>trades made</span>
+      <input id="pb-trades" type="number" min="0" step="1" value="${s.eligibility.tradeCount}"></span>`)}
+  </div></div>
+  <div class="form-actions" style="border:0;padding:10px 2px 0">
+    <button class="btn" data-co="savetrades">Save trade count</button>
+    <span class="hint">${st.eligible ? "all gates clear — calls count" : "an account with real deposits and a real trade history is what makes calls count at all"}</span>
+  </div>
+
+  <div class="sectionhead">the loop</div>
+  <ol class="steps">
+    <li><div><b>Buy first, with real size.</b><p>Take the position before you call it. Prefer a boosted
+      token — the higher-market-cap slot pays <b>${esc(s.multipliers.boosted)}×</b>, and the current promo
+      slot (<b>${esc(s.promoLabel)}</b>) pays <b>${esc(s.multipliers.promo)}×</b>. A call you are not
+      actually in is the fastest way to get read as a farm.</p></div></li>
+    <li><div><b>Post the callout inside the window.</b><p>Rewards are scored around
+      <b>${win}</b> local, so post inside it and log it here the moment you do. The row records the
+      timestamp and flags anything posted off-window.</p></div></li>
+    <li><div><b>Send it to people who can tail.</b><p>The payout scales with tail volume, so distribution
+      is the actual work. Spread it across a wide list — and do not tail the people who tail you.</p></div></li>
+    <li><div><b>Resolve it the next day.</b><p>The call has to be in profit on the next-day check to pay.
+      Mark profit or loss on the row and the hit rate, pot status and earned estimate all follow from it.</p></div></li>
+  </ol>
+
+  <div class="sectionhead">what moves the number</div>
+  <div class="note" style="border-left-color:var(--t1)">
+    <b>est. reward = tail volume × ${esc(s.rewardRatePct)}% × multiplier</b>, paid when the next-day check
+    is in profit${s.payOnLossFraction>0?`, and at ${Math.round(s.payOnLossFraction*100)}% when it isn't`:`, and nothing when it isn't`}.
+    Two of those three are things you control on the day: which token you pick sets the multiplier, and how
+    widely you distribute sets the tail volume.</div>
+  <div class="panel"><table><thead><tr><th>slot</th><th>multiplier</th><th>when it applies</th></tr></thead><tbody>
+    <tr><td style="color:var(--ink-2)">standard</td><td class="num">${esc(s.multipliers.standard)}×</td>
+      <td style="color:var(--ink-3);font-size:11px">no boost, nothing special about the listing</td></tr>
+    <tr><td style="color:var(--ink-2)">boosted / high mcap</td><td class="num">${esc(s.multipliers.boosted)}×</td>
+      <td style="color:var(--ink-3);font-size:11px">boosted listing, higher market cap</td></tr>
+    <tr><td style="color:var(--ink-2)">${esc(s.promoLabel)}</td><td class="num">${esc(s.multipliers.promo)}×</td>
+      <td style="color:var(--ink-3);font-size:11px">current promo slot — temporary, so check it before leaning on it</td></tr>
+  </tbody></table></div>
+
+  <div class="sectionhead">staying in the diamond pot</div>
+  <ol class="steps">
+    <li><div><b>Stay under ${esc(s.weeklyCap)} calls a week.</b><p>The tile on the Callouts tab warns at
+      ${esc(s.weeklyWarnAt)}. Volume of calls is not the lever — tail volume per call is.</p></div></li>
+    <li><div><b>Low caps have to actually perform.</b><p>A low-cap call that works is what keeps you in
+      the diamond pot. A string of them that doesn't is what drops you to the degen pot, which is scored
+      on the same hit rate you can see here: you need ${Math.round(s.diamondHitRate*100)}%+ resolved in
+      profit.</p></div></li>
+    <li><div><b>Never cross-tail.</b><p>If you tail the handles that tail you, it stops looking like
+      distribution and starts looking like a closed loop. Mark any call where it happened — the Callouts
+      tab watches for reciprocity and for one handle showing up on nearly every call, so you see the
+      pattern before it gets flagged for you.</p></div></li>
+  </ol>
+
+  <div class="sectionhead">program settings</div>
+  <div class="note" style="border-left-color:var(--line-strong)">These are assumptions, held in
+    <b>state/callout-settings.json</b>. Correct them as you learn the real terms — every estimate on the
+    Callouts tab is computed from this and nothing else.</div>
+  <div class="setgrid">
+    <div class="field col"><span>reward rate %</span><input id="ps-rate" type="number" min="0" step="any" value="${s.rewardRatePct}"></div>
+    <div class="field col"><span>standard ×</span><input id="ps-m1" type="number" min="0" step="any" value="${s.multipliers.standard}"></div>
+    <div class="field col"><span>boosted ×</span><input id="ps-m2" type="number" min="0" step="any" value="${s.multipliers.boosted}"></div>
+    <div class="field col"><span>promo ×</span><input id="ps-m3" type="number" min="0" step="any" value="${s.multipliers.promo}"></div>
+    <div class="field col"><span>promo label</span><input id="ps-promo" maxlength="40" value="${esc(s.promoLabel)}"></div>
+    <div class="field col"><span>weekly cap</span><input id="ps-cap" type="number" min="1" step="1" value="${s.weeklyCap}"></div>
+    <div class="field col"><span>warn at</span><input id="ps-warn" type="number" min="1" step="1" value="${s.weeklyWarnAt}"></div>
+    <div class="field col"><span>window start (h)</span><input id="ps-ws" type="number" min="0" max="23" step="1" value="${s.windowStartHour}"></div>
+    <div class="field col"><span>window end (h)</span><input id="ps-we" type="number" min="1" max="24" step="1" value="${s.windowEndHour}"></div>
+    <div class="field col"><span>diamond hit rate</span><input id="ps-dia" type="number" min="0" max="1" step="0.05" value="${s.diamondHitRate}"></div>
+    <div class="field col"><span>pays on a loss</span><input id="ps-loss" type="number" min="0" max="1" step="0.05" value="${s.payOnLossFraction}"></div>
+  </div>
+  <div class="form-actions" style="border:0;padding:0">
+    <button class="btn primary" data-co="saveset">Save settings</button>
+    <span class="hint">${coMsg ? esc(coMsg) : "applies to every estimate immediately"}</span>
+  </div>`;
+  coMsg = "";
+}
+
+/* writes — the server only accepts these from loopback */
+const num = id => { const v = $(id).value.trim(); return v === "" ? 0 : Number(v); };
+
+document.addEventListener("click", async e => {
+  const el = e.target.closest("[data-co]");
+  if(!el) return;
+  const act = el.dataset.co;
+  try{
+    if(act === "add"){
+      const symbol = $("#co-symbol").value.trim();
+      if(!symbol){ coMsg = "a ticker is the one field that is required"; return renderCallouts(); }
+      const at = $("#co-at").value;
+      await coWrite("POST", {
+        symbol, chain: $("#co-chain").value, address: $("#co-addr").value.trim(),
+        mcapAtCallUsd: num("#co-mcap"), entryUsd: num("#co-entry"), edge: $("#co-edge").value,
+        calledAt: at ? new Date(at).getTime() : Date.now(), notes: $("#co-notes").value.trim(),
+      });
+      coMsg = `logged ${symbol}`;
+      return renderCallouts();
+    }
+    if(act === "out"){ await coWrite("PATCH", { id: el.dataset.id, outcome: el.dataset.v }); return renderCallouts(); }
+    if(act === "del"){
+      if(!confirm("Delete this callout from the log?")) return;
+      await coWrite("DELETE", null, `?id=${encodeURIComponent(el.dataset.id)}`);
+      return renderCallouts();
+    }
+    if(act === "gate"){
+      const k = el.dataset.k;
+      await putSettings({ eligibility: { [k]: !CO.settings.eligibility[k] } });
+      return renderPlaybook();
+    }
+    if(act === "savetrades"){
+      await putSettings({ eligibility: { tradeCount: Math.max(0, Math.round(num("#pb-trades"))) } });
+      coMsg = "saved"; return renderPlaybook();
+    }
+    if(act === "saveset"){
+      await putSettings({
+        rewardRatePct: num("#ps-rate"), promoLabel: $("#ps-promo").value.trim() || "promo",
+        multipliers: { standard: num("#ps-m1"), boosted: num("#ps-m2"), promo: num("#ps-m3") },
+        weeklyCap: Math.max(1, Math.round(num("#ps-cap"))), weeklyWarnAt: Math.max(1, Math.round(num("#ps-warn"))),
+        windowStartHour: Math.round(num("#ps-ws")), windowEndHour: Math.round(num("#ps-we")),
+        diamondHitRate: num("#ps-dia"), payOnLossFraction: num("#ps-loss"),
+      });
+      coMsg = "saved"; return renderPlaybook();
+    }
+  }catch(err){
+    coMsg = String(err.message ?? err);
+    return act === "gate" || act.startsWith("save") ? renderPlaybook() : renderCallouts();
+  }
+});
+
+const putSettings = (patch) =>
+  fetch("/api/callouts/settings", { method:"PUT", headers:{"content-type":"application/json"},
+    body: JSON.stringify(patch) })
+  .then(async r => { const d = await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(d.error || `HTTP ${r.status}`); return d; });
+
+/* inline row edits: commit on blur/change rather than per keystroke */
+document.addEventListener("change", async e => {
+  const el = e.target.closest("[data-field][data-id]");
+  if(!el) return;
+  const f = el.dataset.field;
+  const value = f === "tailers" ? el.value.split(",").map(x=>x.trim()).filter(Boolean)
+    : f === "reciprocal" ? el.checked
+    : Number(el.value || 0);
+  try{ await coWrite("PATCH", { id: el.dataset.id, [f]: value }); await renderCallouts(); }
+  catch(err){ coMsg = String(err.message ?? err); renderCallouts(); }
+});
+
 document.addEventListener("click", e=>{
   const th=e.target.closest("th[data-sort]");
   if(th){ const[w,k]=th.dataset.sort.split(":"); const st=sortState[w];
@@ -547,14 +924,14 @@ document.addEventListener("click", e=>{
   const b=e.target.closest("nav button"); if(!b) return;
   tab=b.dataset.tab;
   document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",String(x===b)));
-  ["opps","traders","tokens","gates","config"].forEach(t=>{ $("#view-"+t).hidden = t!==tab; });
+  ["callouts","playbook","opps","traders","tokens","gates","config"].forEach(t=>{ $("#view-"+t).hidden = t!==tab; });
   refresh();
 });
 let deb; $(".filters").addEventListener("input",()=>{clearTimeout(deb);deb=setTimeout(refresh,200);});
 
 await loadIdentity();
 refresh();
-setInterval(()=>{ if($("#f-auto").checked) refresh(); },10000);
+setInterval(()=>{ if($("#f-auto").checked && tab!=="callouts" && tab!=="playbook") refresh(); },10000);
 </script>
 </body>
 </html>

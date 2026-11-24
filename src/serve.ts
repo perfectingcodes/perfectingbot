@@ -14,6 +14,10 @@ import { loadRecent, type Record_ } from "./report.ts";
 import { traderStats, tokenStats, gateStats, summary } from "./analytics.ts";
 import { config } from "./config.ts";
 import { FomoClient } from "./fomo/client.ts";
+import {
+  loadCallouts, loadSettings, saveSettings, calloutStats,
+  createCallout, updateCallout, deleteCallout,
+} from "./callouts.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 // Works from src/ under strip-types and from dist/ after a build.
@@ -70,6 +74,33 @@ function serveAsset(res: ServerResponse, pathname: string): boolean {
   return true;
 }
 
+/**
+ * The callout log is the first thing here that accepts writes, and this server binds
+ * 0.0.0.0 so it is reachable from the whole network (and from the internet on a Replit
+ * deploy). Reads stay open; writes are loopback-only unless you opt out explicitly,
+ * so exposing the dashboard never exposes an append to your own log.
+ */
+function writable(req: IncomingMessage): boolean {
+  if (process.env.CALLOUTS_ALLOW_REMOTE_WRITE === "1") return true;
+  const a = req.socket.remoteAddress ?? "";
+  return a === "127.0.0.1" || a === "::1" || a === "::ffff:127.0.0.1";
+}
+
+/** Capped so a malformed or hostile request can't buffer the process out of memory. */
+async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += (chunk as Buffer).length;
+    if (size > 256_000) throw new Error("request body too large");
+    chunks.push(chunk as Buffer);
+  }
+  if (!chunks.length) return {};
+  const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("body must be a JSON object");
+  return parsed as Record<string, unknown>;
+}
+
 const json = (res: ServerResponse, body: unknown, status = 200) => {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
   res.end(JSON.stringify(body));
@@ -111,6 +142,30 @@ export function createDashboardServer() {
           } catch (err) {
             return json(res, { available: false, reason: String(err).slice(0, 200) });
           }
+        }
+        case "/api/callouts": {
+          const settings = loadSettings();
+          if (req.method === "GET") {
+            const rows = loadCallouts();
+            return json(res, { rows, stats: calloutStats(rows, settings), settings });
+          }
+          if (!writable(req)) return json(res, { error: "writes are loopback-only — set CALLOUTS_ALLOW_REMOTE_WRITE=1 to override" }, 403);
+          if (req.method === "POST") return json(res, { row: createCallout(await readBody(req)) }, 201);
+          if (req.method === "PATCH") {
+            const row = updateCallout(await readBody(req));
+            return row ? json(res, { row }) : json(res, { error: "unknown callout id" }, 404);
+          }
+          if (req.method === "DELETE") {
+            const ok = deleteCallout(url.searchParams.get("id") ?? "");
+            return json(res, { ok }, ok ? 200 : 404);
+          }
+          return json(res, { error: "method not allowed" }, 405);
+        }
+        case "/api/callouts/settings": {
+          if (req.method === "GET") return json(res, loadSettings());
+          if (!writable(req)) return json(res, { error: "writes are loopback-only — set CALLOUTS_ALLOW_REMOTE_WRITE=1 to override" }, 403);
+          if (req.method === "PUT") return json(res, saveSettings(await readBody(req) as never));
+          return json(res, { error: "method not allowed" }, 405);
         }
         case "/":
         case "/index.html": {
