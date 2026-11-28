@@ -8,6 +8,21 @@ the last item in its sidebar.
 It is published as a Claude Artifact:
 <https://claude.ai/artifact/DRBbfEfpmdcZKTZ7XQabfu>
 
+## The front door
+
+Opening the page lands on a linktree-style welcome: the profile, the links out,
+the rewards playbook (open to anyone), and the trading journal behind a four
+digit code. Entering the code reveals the sidebar and the journal; "Lock the
+journal" in the sidebar puts it away again. The unlock lasts for the browser
+tab only (`sessionStorage`).
+
+**The code is not a secret, and is not meant to be one.** It sits in
+`admin.html` as plain text, so anyone reading the page source or this
+repository can find it. It is a door, not a safe. What actually keeps the
+numbers private is the artifact's own access rules: the database is
+`read: admin, write: admin`, so to anybody who is not the owner the journal
+opens empty whatever they type.
+
 ## What this directory is, and isn't
 
 `admin.html` is the **publish source**, not a runnable app. It deliberately has
