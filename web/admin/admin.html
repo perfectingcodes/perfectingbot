@@ -1631,6 +1631,8 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);
     period: "week",
     view: "overview",
     dl: null,
+    wired: false,
+    code: "",
     sig: null,             /* account-shape signature, to avoid needless rebuilds */
     editing: null,         /* account id open in the sheet */
     draft: null,
@@ -3091,6 +3093,138 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);
     else if ($("pin").classList.contains("on")) { closePin(); pending = null; goHome(); }
   });
 
+  /* ================= where the data lives =================
+     Two homes, one shape. Inside a Claude artifact the page talks to the
+     artifact's database. Served from this project's own server it talks to
+     /api/journal instead, which keeps the journal in state/journal.json.
+
+     The shim below answers to the slice of the database API the rest of the
+     page uses - doc().set(), doc().delete(), collection().onSnapshot() - so
+     nothing above this line knows or cares which one it got. */
+  var SELF_HOSTED = !window.claude || typeof window.claude.use !== "function";
+
+  function httpStore(code) {
+    var data = { accounts: [], days: {} };
+    var subs = [];
+    var poll = null;
+
+    function head(withBody) {
+      var h = { "x-journal-code": code };
+      if (withBody) h["content-type"] = "application/json";
+      return h;
+    }
+    function fire() { subs.forEach(function (f) { f(); }); }
+    function pull() {
+      return fetch("/api/journal", { headers: head(false) }).then(function (r) {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      }).then(function (d) {
+        data = { accounts: d.accounts || [], days: d.days || {} };
+        fire();
+      });
+    }
+    function send(method, path, body) {
+      return fetch("/api/journal/" + path, {
+        method: method, headers: head(!!body),
+        body: body ? JSON.stringify(body) : undefined
+      }).then(function (r) {
+        if (!r.ok) throw new Error(String(r.status));
+        return pull();
+      });
+    }
+    function wrap(id, obj) {
+      return { id: id, exists: true, data: function () { return obj; } };
+    }
+    function snapshot(name, limit) {
+      var docs;
+      if (name === "accounts") {
+        docs = data.accounts.slice()
+          .sort(function (a, b) { return (a.order || 0) - (b.order || 0); })
+          .map(function (a) { return wrap(a.id, a); });
+      } else {
+        docs = Object.keys(data.days).sort().reverse()
+          .map(function (k) { return wrap(k, data.days[k]); });
+        if (limit) docs = docs.slice(0, limit);
+      }
+      return { docs: docs, size: docs.length, empty: !docs.length };
+    }
+    function query(name, limit) {
+      return {
+        orderBy: function () { return query(name, limit); },
+        limit: function (n) { return query(name, n); },
+        onSnapshot: function (next, err) {
+          function run() {
+            try { next(snapshot(name, limit)); } catch (e) { if (err) err(e); }
+          }
+          subs.push(run);
+          run();
+          return function () {};
+        }
+      };
+    }
+
+    return {
+      start: function () {
+        /* a light poll, so a second tab or a hand-edited file shows up */
+        if (!poll) poll = setInterval(function () { pull().catch(function () {}); }, 30000);
+        return pull();
+      },
+      doc: function (path) {
+        var bits = path.split("/"), coll = bits[0], id = bits[1];
+        var where = coll + "/" + encodeURIComponent(id);
+        return {
+          set: function (body) { return send("PUT", where, body); },
+          delete: function () { return send("DELETE", where); }
+        };
+      },
+      collection: function (name) { return query(name, 0); }
+    };
+  }
+
+  /* Wires whichever store we ended up with to the two live queries. Guarded,
+     because locking and unlocking again must not stack up listeners. */
+  function wireStore(db) {
+    if (S.wired) return;
+    S.wired = true;
+    S.db = db;
+
+    db.collection("accounts").orderBy("order", "asc").onSnapshot(function (snap) {
+      S.accounts = snap.docs.map(function (d) {
+        var v = d.data() || {};
+        return {
+          id: d.id,
+          name: typeof v.name === "string" && v.name ? v.name : "Account",
+          color: Number(v.color) || 0,
+          glyph: typeof v.glyph === "string" ? v.glyph : "mono",
+          photo: typeof v.photo === "string" ? v.photo : "",
+          order: Number(v.order) || 0
+        };
+      });
+      S.ready = true;
+      if (S.write !== false) setSync("ok", "Live");
+      render();
+    }, function () { setSync("err", "Connection lost"); });
+
+    db.collection("days").orderBy("date", "desc").limit(400)
+      .onSnapshot(function (snap) {
+        var next = {};
+        snap.docs.forEach(function (d) {
+          var v = d.data() || {};
+          next[d.id] = {
+            date: d.id,
+            bal: (v.bal && typeof v.bal === "object") ? v.bal : {},
+            rewards: typeof v.rewards === "number" ? v.rewards : undefined,
+            note: typeof v.note === "string" ? v.note : undefined
+          };
+        });
+        /* a day still waiting to be written stays as it is on screen */
+        if (S.pendingDay && S.days[S.pendingDay]) next[S.pendingDay] = S.days[S.pendingDay];
+        S.days = next;
+        S.ready = true;
+        render();
+      }, function () { setSync("err", "Connection lost"); });
+  }
+
   /* ================= navigation ================= */
   var PANES = ["home", "overview", "log", "accounts", "calendar", "insights",
                "growth", "history", "guide"];
@@ -3139,14 +3273,50 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);
     buf = "";
     paintDots();
   }
-  function tryPin() {
-    if (buf !== PIN) { wrongPin(); return; }
+  function enterJournal() {
     setLocked(false);
     closePin();
     var want = pending || "overview";
     pending = null;
     if (((location.hash || "").replace("#", "") || "home") === want) paint(want);
     else location.hash = want;
+  }
+  /* Served from the project's own server the code is a real credential: the
+     server holds it and refuses every journal request without it, so it is
+     checked there rather than against the copy in this file. */
+  function tryPin() {
+    if (!SELF_HOSTED) {
+      if (buf !== PIN) { wrongPin(); return; }
+      enterJournal();
+      return;
+    }
+    var code = buf;
+    $("pinmsg").textContent = "Checking\u2026";
+    $("pinmsg").className = "";
+    openJournal(code).then(function () {
+      try { sessionStorage.setItem("pf_code", code); } catch (e) { /* fine */ }
+      enterJournal();
+    }, function (bad) {
+      if (bad === "down") {
+        $("pinmsg").textContent = "The server isn't answering. Is it running?";
+        $("pinmsg").className = "bad";
+        buf = "";
+        paintDots();
+      } else wrongPin();
+    });
+  }
+  /* Resolves once the code is accepted and the first pull has landed. */
+  function openJournal(code) {
+    var store = httpStore(code);
+    return fetch("/api/journal", { headers: { "x-journal-code": code } })
+      .then(function (r) {
+        if (r.status === 401) return Promise.reject("bad");
+        if (!r.ok) return Promise.reject("down");
+        S.code = code;
+        S.write = true;
+        wireStore(store);
+        return store.start();
+      }, function () { return Promise.reject("down"); });
   }
   function padKey(k) {
     if (k === "cancel") { closePin(); pending = null; goHome(); return; }
@@ -3227,6 +3397,7 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);
   $("scrim").addEventListener("click", closeRail);
   $("locknav").addEventListener("click", function () {
     setLocked(true);
+    try { sessionStorage.removeItem("pf_code"); } catch (e) { /* fine */ }
     goHome();
   });
 
@@ -3348,8 +3519,11 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);
   });
 
   /* ================= boot ================= */
-  var wasOpen = false;
-  try { wasOpen = sessionStorage.getItem("pf_open") === "1"; } catch (e) { wasOpen = false; }
+  var wasOpen = false, savedCode = "";
+  try {
+    wasOpen = sessionStorage.getItem("pf_open") === "1";
+    savedCode = sessionStorage.getItem("pf_code") || "";
+  } catch (e) { wasOpen = false; }
   setLocked(!wasOpen);
   route();
   render();
@@ -3358,10 +3532,21 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);
     if (!S.ready) setSync("err", "Couldn't load");
   }, 10000);
 
-  if (!window.claude || typeof window.claude.use !== "function") {
-    setSync("off", "Offline");
-    readOnly("Open this page on claude.ai to log balances.");
+  if (SELF_HOSTED) {
     clearTimeout(loadTimer);
+    $("csv").hidden = true;          /* saving a file needs the artifact runtime */
+    $("spho").hidden = true;         /* so does uploading a photo */
+    setSync("off", "Locked");
+    if (wasOpen && savedCode) {
+      /* this tab was already in; pick the journal straight back up */
+      openJournal(savedCode).then(function () {
+        setSync("ok", "Live");
+      }, function () {
+        setLocked(true);
+        try { sessionStorage.removeItem("pf_code"); } catch (e) { /* fine */ }
+        goHome();
+      });
+    }
   } else {
     claude.use("user").then(function (u) {
       if (!u) return;
@@ -3389,45 +3574,9 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);
         readOnly("Sign in to Claude to use the desk. The rewards playbook is linked at the foot of the page.");
         return;
       }
-      S.db = db;
-
-      db.collection("accounts").orderBy("order", "asc").onSnapshot(function (snap) {
-        S.accounts = snap.docs.map(function (d) {
-          var v = d.data() || {};
-          return {
-            id: d.id,
-            name: typeof v.name === "string" && v.name ? v.name : "Account",
-            color: Number(v.color) || 0,
-            glyph: typeof v.glyph === "string" ? v.glyph : "mono",
-            photo: typeof v.photo === "string" ? v.photo : "",
-            order: Number(v.order) || 0
-          };
-        });
-        S.ready = true;
-        clearTimeout(loadTimer);
-        if (S.write !== false) setSync("ok", "Live");
-        render();
-      }, function () { setSync("err", "Connection lost"); });
-
-      db.collection("days").orderBy("date", "desc").limit(400)
-        .onSnapshot(function (snap) {
-          var next = {};
-          snap.docs.forEach(function (d) {
-            var v = d.data() || {};
-            next[d.id] = {
-              date: d.id,
-              bal: (v.bal && typeof v.bal === "object") ? v.bal : {},
-              rewards: typeof v.rewards === "number" ? v.rewards : undefined,
-              note: typeof v.note === "string" ? v.note : undefined
-            };
-          });
-          /* a day still waiting to be written stays as it is on screen */
-          if (S.pendingDay && S.days[S.pendingDay]) next[S.pendingDay] = S.days[S.pendingDay];
-          S.days = next;
-          S.ready = true;
-          clearTimeout(loadTimer);
-          render();
-        }, function () { setSync("err", "Connection lost"); });
+      S.ready = true;
+      clearTimeout(loadTimer);
+      wireStore(db);
     }, function () {
       clearTimeout(loadTimer);
       setSync("err", "Couldn't load");

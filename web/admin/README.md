@@ -8,6 +8,37 @@ the last item in its sidebar.
 It is published as a Claude Artifact:
 <https://claude.ai/artifact/DRBbfEfpmdcZKTZ7XQabfu>
 
+## Where the data lives
+
+The page has two homes and the same shape in both.
+
+- **Served from this project** (`npm run serve`, or your Replit) it reads and
+  writes `/api/journal`, which keeps everything in `state/journal.json`. That
+  file is gitignored - it holds real balances.
+- **Published as a Claude Artifact** it uses the artifact's own database
+  instead. Nothing above the storage shim in `admin.html` knows which one it
+  got.
+
+### The code
+
+Every journal request needs an `x-journal-code` header, reads included, so the
+code the landing page asks for is a real credential rather than a curtain. Set
+it with the `JOURNAL_CODE` environment variable - on Replit, Tools -> Secrets.
+
+Leave it unset and it falls back to `2524`, which is written into
+`admin.html` and so is readable by anyone who views the page source. The server
+prints a warning at startup when that is the case. **Set it before putting this
+on a public URL.**
+
+The code is remembered for the browser tab only. "Lock the journal" in the
+sidebar forgets it.
+
+### What the server cannot do
+
+Two buttons are hidden when the page is served from here, because they need the
+artifact runtime: the CSV download, and uploading a photo for an account.
+Account colours and icons work either way.
+
 ## The front door
 
 Opening the page lands on a linktree-style welcome: the profile, the links out,

@@ -15,6 +15,7 @@ import { traderStats, tokenStats, gateStats, summary } from "./analytics.js";
 import { config } from "./config.js";
 import { FomoClient } from "./fomo/client.js";
 import { loadCallouts, loadSettings, saveSettings, calloutStats, createCallout, updateCallout, deleteCallout, } from "./callouts.js";
+import { loadJournal, putAccount, removeAccount, putDay } from "./journal.js";
 const here = dirname(fileURLToPath(import.meta.url));
 // Works from src/ under strip-types and from dist/ after a build.
 const publicDir = join(here, here.endsWith("dist") ? "../public" : "../public");
@@ -114,6 +115,33 @@ function serveAsset(res, pathname) {
     return true;
 }
 /**
+ * The journal holds real balances, so unlike the rest of this server it is
+ * behind a code on every request, read included. The code is the one the
+ * landing page asks for.
+ *
+ * Set JOURNAL_CODE (Replit: Tools -> Secrets) and it is a genuine secret known
+ * only to the server and to you. Leave it unset and it falls back to the
+ * code written into the page, which anybody reading the page source can see -
+ * fine on a machine only you can reach, not fine on a public URL. The server
+ * says which of the two it is at startup.
+ */
+const JOURNAL_CODE = (process.env.JOURNAL_CODE ?? "").trim() || "2524";
+const JOURNAL_CODE_IS_DEFAULT = !(process.env.JOURNAL_CODE ?? "").trim();
+/** Constant-time-ish compare, so the code can't be probed a character at a time. */
+function codeOk(given) {
+    const a = given ?? "";
+    if (a.length !== JOURNAL_CODE.length)
+        return false;
+    let diff = 0;
+    for (let i = 0; i < a.length; i++)
+        diff |= a.charCodeAt(i) ^ JOURNAL_CODE.charCodeAt(i);
+    return diff === 0;
+}
+function journalAuthed(req) {
+    const h = req.headers["x-journal-code"];
+    return codeOk(Array.isArray(h) ? h[0] : h);
+}
+/**
  * The callout log is the first thing here that accepts writes, and this server binds
  * 0.0.0.0 so it is reachable from the whole network (and from the internet on a Replit
  * deploy). Reads stay open; writes are loopback-only unless you opt out explicitly,
@@ -198,6 +226,14 @@ export function createDashboardServer() {
                         return json(res, { available: false, reason: String(err).slice(0, 200) });
                     }
                 }
+                // ---- journal: accounts and the day-by-day record -------------------
+                case "/api/journal": {
+                    if (!journalAuthed(req))
+                        return json(res, { error: "code required" }, 401);
+                    if (req.method !== "GET")
+                        return json(res, { error: "method not allowed" }, 405);
+                    return json(res, loadJournal());
+                }
                 case "/api/callouts": {
                     const settings = loadSettings();
                     if (req.method === "GET") {
@@ -242,13 +278,40 @@ export function createDashboardServer() {
                     res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
                     return res.end(html);
                 }
-                default:
+                default: {
+                    // /api/journal/accounts/<id> and /api/journal/days/<YYYY-MM-DD>
+                    if (url.pathname.startsWith("/api/journal/")) {
+                        if (!journalAuthed(req))
+                            return json(res, { error: "code required" }, 401);
+                        const rest = url.pathname.slice("/api/journal/".length).split("/");
+                        const kind = rest[0];
+                        const id = decodeURIComponent(rest[1] ?? "");
+                        if (!id || rest.length !== 2)
+                            return json(res, { error: "not found" }, 404);
+                        if (kind === "accounts") {
+                            if (req.method === "PUT")
+                                return json(res, { account: putAccount(id, await readBody(req)) });
+                            if (req.method === "DELETE") {
+                                const ok = removeAccount(id);
+                                return json(res, { ok }, ok ? 200 : 404);
+                            }
+                            return json(res, { error: "method not allowed" }, 405);
+                        }
+                        if (kind === "days") {
+                            if (req.method !== "PUT")
+                                return json(res, { error: "method not allowed" }, 405);
+                            const day = putDay(id, await readBody(req));
+                            return day ? json(res, { day }) : json(res, { error: "bad date" }, 400);
+                        }
+                        return json(res, { error: "not found" }, 404);
+                    }
                     if (serveLandingFile(res, url.pathname))
                         return;
                     if (url.pathname.startsWith("/assets/") && serveAsset(res, url.pathname))
                         return;
                     res.writeHead(404, { "content-type": "text/plain" });
                     return res.end("not found");
+                }
             }
         }
         catch (err) {
@@ -262,6 +325,11 @@ export function startDashboard(port = Number(process.env.PORT ?? 5173)) {
     server.listen(port, "0.0.0.0", () => {
         const n = loadRecent(5000).length;
         console.log(`[serve] home on http://localhost:${port}`);
+        if (JOURNAL_CODE_IS_DEFAULT) {
+            console.log("[serve] JOURNAL_CODE is not set — the journal is using the code in the page,");
+            console.log("[serve]   which anyone reading the page source can see. Set it before you");
+            console.log("[serve]   put this on a public URL.");
+        }
         console.log(`[serve] scanner dashboard on http://localhost:${port}/scanner (${n} evaluation${n === 1 ? "" : "s"})`);
         if (n === 0)
             console.log(`[serve] no evaluations yet — run \`npm run replay\` to populate it`);
