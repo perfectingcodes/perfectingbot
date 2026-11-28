@@ -45,7 +45,26 @@ real payouts and this repository is public, so they are gitignored. The
 published artifact already carries all three as its own files, so the live page
 is complete; only a local checkout shows two missing images.
 
-## Previewing it locally
+## It is served at `/`
+
+`src/serve.ts` serves this page at the root, wrapping it in the publish
+skeleton on the way out, and the scanner dashboard moved to `/scanner`:
+
+```sh
+npm run serve      # home on :5173, scanner dashboard on :5173/scanner
+```
+
+The landing and the rewards playbook work fully that way. The journal does
+not: `window.claude` only exists inside the artifact, so it opens on the code
+as usual and then shows an empty, read-only desk. Use the artifact for real
+logging.
+
+`avatar.jpg`, `card.jpg` and `payouts.jpg` are served from this directory by
+name. Only the avatar is committed, so a fresh clone shows the playbook with
+two missing screenshots until you drop your own copies in here; they stay
+gitignored.
+
+## Previewing it standalone
 
 The page needs the publish skeleton around it and a server (it fetches its
 images by relative path). Wrap it and serve the directory, e.g.
