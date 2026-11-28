@@ -2,3 +2,8 @@ node_modules/
 .env
 *.log
 state/
+
+# payout screenshots: real earnings, and this repo is public
+web/admin/card.jpg
+web/admin/payouts.jpg
+web/admin/index.html

@@ -1,0 +1,3107 @@
+<title>Perfecting Admin</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Perfecting Admin - a daily balance tracker for five trading accounts, with the
+   pump.fun rewards playbook kept behind a quiet footer link (#guide).
+
+   Committed dark theme on purpose: this is a glance-at-it-every-day console that
+   also embeds dark pump.fun screenshots, which a light surface would frame badly.
+
+   Account identity colours come from a palette validated with the dataviz
+   skill's checker against this surface (#0e1210): lightness band, chroma floor,
+   all-pairs CVD separation, normal-vision floor and contrast all pass. They are
+   never the sole carrier of meaning - every avatar sits beside its own name - and
+   no chart encodes a series by them (per-account history is drawn as small
+   multiples in each card, which is what the skill prescribes over five overlaid
+   lines on a phone). */
+:root{
+  --bg:#000000; --surface:#0e1210; --raise:#161b18; --raise-2:#1f2622;
+  --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.17);
+  --ink:#f4f7f5; --ink-2:#9ea9a4; --ink-3:#6f7a76;
+  --green:#5bd98a; --green-2:#9bf3bd; --green-3:#3fb86d;
+  --green-soft:rgba(91,217,138,.12); --green-line:rgba(91,217,138,.28);
+  --red:#f0746f; --red-soft:rgba(240,116,111,.12); --red-line:rgba(240,116,111,.3);
+  --usd:#8fa6b4;
+  --r-lg:26px; --r-md:20px; --r-sm:15px; --r-xs:11px;
+  --display:"Space Grotesk","Segoe UI",system-ui,sans-serif;
+  --ui:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.6 var(--ui);
+  -webkit-font-smoothing:antialiased}
+/* Paints the strip above the sticky header, which sits below the status bar. */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);
+  background:var(--bg);z-index:40}
+h1,h2,h3{margin:0;font-family:var(--display);text-wrap:balance}
+p{margin:0}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--green);outline-offset:3px;border-radius:10px}
+.money{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.page{max-width:620px;margin:0 auto;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0 52px}
+
+.card{border:1px solid transparent;border-radius:var(--r-md);
+  background:
+    linear-gradient(var(--surface),var(--surface)) padding-box,
+    linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.03) 55%,rgba(255,255,255,.02)) border-box}
+
+/* -- sticky header ---------------------------------------------- */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:35;
+  display:flex;align-items:center;gap:11px;padding:11px 4px;
+  background:linear-gradient(180deg,var(--bg) 60%,rgba(0,0,0,.82));
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.top .pfp{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover;
+  background:var(--raise);box-shadow:0 0 0 1px var(--line-2)}
+.top .who{min-width:0;display:flex;flex-direction:column;line-height:1.15}
+.top .nm{font:700 15.5px/1.15 var(--display);letter-spacing:-.4px;
+  display:flex;align-items:center;gap:5px}
+.top .nm svg{width:13px;height:13px;flex:none}
+.top .sub{font:500 10.5px/1 var(--ui);letter-spacing:1.1px;text-transform:uppercase;
+  color:var(--ink-3);margin-top:3px}
+.sync{margin-left:auto;display:flex;align-items:center;gap:6px;flex:none;
+  font:500 10.5px/1 var(--ui);letter-spacing:.5px;text-transform:uppercase;
+  color:var(--ink-3);border:1px solid var(--line);background:var(--surface);
+  padding:7px 10px;border-radius:999px}
+.sync i{width:6px;height:6px;border-radius:50%;background:var(--green);flex:none;
+  box-shadow:0 0 0 3px var(--green-soft)}
+.sync[data-s="saving"] i{background:var(--green-2);animation:pulse 1s infinite}
+.sync[data-s="off"] i{background:var(--ink-3);box-shadow:0 0 0 3px rgba(255,255,255,.06)}
+.sync[data-s="err"] i{background:var(--red);box-shadow:0 0 0 3px var(--red-soft)}
+@keyframes pulse{50%{opacity:.35}}
+
+/* -- day stepper ------------------------------------------------ */
+.daybar{display:flex;align-items:center;gap:7px;margin-top:6px}
+.step{flex:none;width:42px;height:42px;border-radius:13px;background:var(--raise);
+  border:1px solid var(--line);color:var(--ink-2);cursor:pointer;display:flex;
+  align-items:center;justify-content:center;transition:border-color .15s,color .15s}
+.step:hover:not(:disabled){border-color:var(--green-line);color:var(--green)}
+.step:disabled{opacity:.3;cursor:default}
+.step svg{width:16px;height:16px}
+.dlabel{position:relative;flex:1 1 auto;min-width:0;height:42px;border-radius:13px;
+  background:var(--raise);border:1px solid var(--line);display:flex;
+  align-items:center;justify-content:center;gap:8px;cursor:pointer;
+  font:600 14px/1 var(--ui);letter-spacing:-.2px;transition:border-color .15s}
+.dlabel:hover{border-color:var(--green-line)}
+.dlabel svg{width:14px;height:14px;color:var(--green);flex:none}
+.dlabel input{position:absolute;inset:0;width:100%;height:100%;opacity:0;
+  border:0;padding:0;cursor:pointer;color-scheme:dark}
+.today{flex:none;height:42px;padding:0 15px;border-radius:13px;cursor:pointer;
+  border:1px solid var(--green-line);background:var(--green-soft);color:var(--green);
+  font:600 13px/1 var(--ui);transition:background .15s}
+.today:hover{background:rgba(91,217,138,.2)}
+.today:disabled{opacity:.35;cursor:default}
+
+/* -- hero ------------------------------------------------------- */
+.hero{margin-top:11px;padding:20px 19px 17px;position:relative;overflow:hidden;
+  border-color:transparent;
+  background:
+    radial-gradient(125% 130% at 0% 0%,rgba(91,217,138,.13),transparent 60%) padding-box,
+    linear-gradient(var(--surface),var(--surface)) padding-box,
+    linear-gradient(150deg,var(--green-line),rgba(255,255,255,.05)) border-box}
+.hlabel{display:flex;align-items:center;gap:8px;font:600 10.5px/1 var(--ui);
+  letter-spacing:1.3px;text-transform:uppercase;color:var(--green)}
+.htotal{display:block;font:700 40px/1.05 var(--display);letter-spacing:-1.8px;
+  margin-top:11px;font-variant-numeric:tabular-nums}
+.hrow{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:11px}
+.delta{display:inline-flex;align-items:center;gap:5px;font:700 13px/1 var(--ui);
+  font-variant-numeric:tabular-nums;padding:8px 11px;border-radius:999px;
+  border:1px solid var(--green-line);background:var(--green-soft);color:var(--green)}
+.delta svg{width:11px;height:11px;flex:none}
+.delta.dn{border-color:var(--red-line);background:var(--red-soft);color:var(--red)}
+.delta.flat{border-color:var(--line);background:var(--raise);color:var(--ink-3)}
+.hrow .vs{font-size:12px;color:var(--ink-3)}
+
+/* USD vs coins split: two fills, 2px surface gap, both directly labelled. */
+.split{margin-top:17px}
+.sbar{display:flex;gap:2px;height:9px;border-radius:999px;overflow:hidden;
+  background:var(--raise)}
+.sbar i{display:block;height:100%;border-radius:999px;min-width:0}
+.sbar .su{background:linear-gradient(180deg,#b3c6d2,var(--usd))}
+.sbar .sc{background:linear-gradient(180deg,var(--green-2),var(--green-3))}
+.skeys{display:flex;gap:16px;margin-top:11px;flex-wrap:wrap}
+.skey{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-3)}
+.skey b{display:block;color:var(--ink);font:600 13.5px/1.25 var(--ui);
+  font-variant-numeric:tabular-nums}
+.swatch{width:9px;height:9px;border-radius:3px;flex:none;margin-top:1px}
+.swatch.u{background:var(--usd)}
+.swatch.c{background:var(--green)}
+
+/* -- sections --------------------------------------------------- */
+section{margin-top:30px}
+.eyebrow{display:flex;align-items:center;gap:8px;font:600 10.5px/1 var(--ui);
+  letter-spacing:1.3px;text-transform:uppercase;color:var(--green);margin-bottom:9px}
+.eyebrow::after{content:"";flex:1;height:1px;
+  background:linear-gradient(90deg,var(--green-line),transparent)}
+.shead{display:flex;align-items:center;gap:10px;margin-bottom:13px;flex-wrap:wrap}
+.shead h2{font-size:19px;font-weight:700;letter-spacing:-.5px}
+.shead .r{margin-left:auto;display:flex;gap:3px;padding:3px;border-radius:999px;
+  background:var(--raise);border:1px solid var(--line)}
+.shead .r button{appearance:none;border:0;background:none;cursor:pointer;
+  color:var(--ink-3);font:600 11.5px/1 var(--ui);padding:7px 11px;border-radius:999px;
+  transition:color .15s,background .15s}
+.shead .r button:hover{color:var(--ink)}
+.shead .r button[aria-pressed="true"]{color:#04130a;
+  background:linear-gradient(180deg,var(--green-2),var(--green) 60%,var(--green-3))}
+.lede{color:var(--ink-2);font-size:14px;line-height:1.62;margin:-3px 0 14px}
+
+/* -- equity chart ----------------------------------------------- */
+.chartcard{padding:16px 14px 12px}
+.chartcard svg{display:block;width:100%;overflow:visible;touch-action:pan-y}
+.gl{stroke:rgba(255,255,255,.07);stroke-width:1}
+.axt{fill:var(--ink-3);font:500 9.5px/1 var(--ui);font-variant-numeric:tabular-nums}
+.eline{fill:none;stroke:var(--green);stroke-width:2;stroke-linejoin:round;
+  stroke-linecap:round}
+.ehead{fill:var(--green);stroke:var(--surface);stroke-width:2}
+.cross{stroke:var(--line-2);stroke-width:1;stroke-dasharray:3 4}
+.hit{fill:transparent}
+.plus{fill:var(--green)}
+.minus{fill:var(--red)}
+.zero{stroke:var(--line);stroke-width:1}
+.clab{fill:var(--ink-2);font:600 10.5px/1 var(--ui);font-variant-numeric:tabular-nums}
+.ctitle{display:flex;align-items:baseline;gap:8px;margin:14px 0 2px}
+.ctitle b{font:600 11px/1 var(--ui);letter-spacing:.9px;text-transform:uppercase;
+  color:var(--ink-2)}
+.ctitle span{font-size:11px;color:var(--ink-3);margin-left:auto}
+.cnote{font-size:11.5px;color:var(--ink-3);line-height:1.55;margin-top:9px}
+.cnote b{color:var(--ink-2);font-weight:600}
+
+#tip{position:fixed;z-index:60;pointer-events:none;opacity:0;transition:opacity .12s;
+  background:var(--raise-2);border:1px solid var(--line-2);border-radius:var(--r-xs);
+  padding:9px 12px;font:500 12px/1.5 var(--ui);color:var(--ink);white-space:nowrap;
+  box-shadow:0 10px 30px rgba(0,0,0,.75)}
+#tip.on{opacity:1}
+#tip b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums;
+  display:block;font-size:14px}
+#tip em{font-style:normal;font-variant-numeric:tabular-nums;font-weight:600}
+#tip em.up{color:var(--green)}
+#tip em.dn{color:var(--red)}
+
+/* -- accounts --------------------------------------------------- */
+.accts{display:flex;flex-direction:column;gap:10px}
+.acct{padding:14px 15px 13px}
+.arow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;
+  align-items:center}
+.who2{display:contents;border:0;background:none;padding:0;margin:0;cursor:pointer;
+  font:inherit;color:inherit;text-align:left}
+.av{width:44px;height:44px;border-radius:50%;flex:none;position:relative;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+  background:linear-gradient(160deg,var(--c2),var(--c1));
+  box-shadow:0 0 0 1px rgba(255,255,255,.14),0 4px 14px rgba(0,0,0,.5);
+  font:700 15px/1 var(--display);color:#fff;letter-spacing:-.3px}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.av svg{width:20px;height:20px;color:#fff}
+.aname{min-width:0}
+.aname .n{display:block;font:600 15.5px/1.25 var(--ui);letter-spacing:-.25px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aname .s{display:flex;align-items:center;gap:7px;margin-top:3px;font-size:11.5px;
+  color:var(--ink-3)}
+.aname .s svg{width:10px;height:10px;opacity:.7}
+.atot{text-align:right;flex:none;padding-right:2px}
+.atot .t{display:block;font:700 17px/1.2 var(--display);letter-spacing:-.6px;
+  font-variant-numeric:tabular-nums}
+.adelta{display:inline-flex;align-items:center;gap:4px;margin-top:5px;
+  font:600 11.5px/1 var(--ui);font-variant-numeric:tabular-nums;color:var(--green)}
+.adelta svg{width:9px;height:9px}
+.adelta.dn{color:var(--red)}
+.adelta.flat{color:var(--ink-3)}
+.spark{display:block;width:100%;height:26px;margin-top:12px;overflow:visible}
+.spark path{fill:none;stroke:var(--c2);stroke-width:1.8;stroke-linejoin:round;
+  stroke-linecap:round}
+.spark circle{fill:var(--c2)}
+
+.fields{display:flex;gap:8px;margin-top:12px}
+.f{position:relative;flex:1 1 0;min-width:0}
+.f input{width:100%;background:var(--raise);border:1px solid var(--line);
+  border-radius:13px;color:var(--ink);font:600 15.5px/1 var(--ui);
+  font-variant-numeric:tabular-nums;padding:22px 12px 9px;appearance:none;
+  transition:border-color .15s,background .15s}
+.f input::placeholder{color:var(--ink-3);font-weight:500}
+.f input:focus{border-color:var(--green-line);background:var(--raise-2);outline:none}
+.f input:disabled{opacity:.5}
+.f span{position:absolute;left:13px;top:8px;font:600 9px/1 var(--ui);
+  letter-spacing:.9px;text-transform:uppercase;color:var(--ink-3);pointer-events:none}
+.f.coin input:focus{border-color:var(--green-line)}
+
+.tools{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap}
+.tool{appearance:none;cursor:pointer;border:1px solid var(--line);background:var(--surface);
+  color:var(--ink-2);font:600 12.5px/1 var(--ui);padding:11px 14px;border-radius:999px;
+  display:inline-flex;align-items:center;gap:7px;transition:border-color .15s,color .15s}
+.tool:hover:not(:disabled){border-color:var(--green-line);color:var(--ink)}
+.tool:disabled{opacity:.4;cursor:default}
+.tool svg{width:13px;height:13px;flex:none}
+
+.empty{padding:26px 20px;text-align:center;border-radius:var(--r-lg);
+  border:1px dashed var(--line-2);background:var(--surface)}
+.empty h3{font-size:16.5px;font-weight:700;letter-spacing:-.4px}
+.empty p{margin-top:8px;color:var(--ink-2);font-size:13.5px;line-height:1.55}
+.empty .btn{margin-top:16px;width:100%}
+
+/* -- week table ------------------------------------------------- */
+details.led{margin-top:4px}
+details.led summary{cursor:pointer;font-size:12.5px;color:var(--ink-3);
+  padding:11px 2px;list-style:none;transition:color .15s}
+details.led summary:hover{color:var(--ink-2)}
+details.led summary::-webkit-details-marker{display:none}
+details.led summary::before{content:"\25B8 ";color:var(--green)}
+details.led[open] summary::before{content:"\25BE "}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:2px}
+th,td{padding:9px 2px;border-bottom:1px solid var(--line);text-align:left;font-weight:400}
+th{color:var(--ink-2);font-weight:500}
+td{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+td.up{color:var(--green)}
+td.dn{color:var(--red)}
+tr:last-child th,tr:last-child td{border-bottom:0}
+
+/* -- identity sheet --------------------------------------------- */
+#sheet{position:fixed;inset:0;z-index:70;display:none;align-items:flex-end;
+  justify-content:center;background:rgba(0,0,0,.72);backdrop-filter:blur(3px)}
+#sheet.on{display:flex}
+.sheetbox{width:100%;max-width:620px;max-height:92vh;overflow-y:auto;
+  background:var(--surface);border:1px solid var(--line-2);border-bottom:0;
+  border-radius:var(--r-lg) var(--r-lg) 0 0;
+  padding:20px max(18px,env(safe-area-inset-left,0px))
+    calc(22px + env(safe-area-inset-bottom,0px));
+  box-shadow:0 -20px 60px rgba(0,0,0,.8)}
+.grip{width:38px;height:4px;border-radius:999px;background:var(--line-2);
+  margin:0 auto 16px}
+.sheetbox h2{font-size:18px;font-weight:700;letter-spacing:-.5px}
+.flabel{display:block;font:600 9.5px/1 var(--ui);letter-spacing:1.1px;
+  text-transform:uppercase;color:var(--ink-3);margin:19px 0 8px}
+.tin{width:100%;background:var(--raise);border:1px solid var(--line);border-radius:13px;
+  color:var(--ink);font:600 15.5px/1 var(--ui);padding:14px 13px;appearance:none;
+  transition:border-color .15s}
+.tin:focus{border-color:var(--green-line);background:var(--raise-2);outline:none}
+.picks{display:flex;gap:9px;flex-wrap:wrap}
+.pick{width:42px;height:42px;border-radius:50%;cursor:pointer;border:0;padding:0;
+  position:relative;transition:transform .12s}
+.pick:hover{transform:scale(1.07)}
+.pick.col{background:linear-gradient(160deg,var(--c2),var(--c1));
+  box-shadow:0 0 0 1px rgba(255,255,255,.14)}
+.pick.gly{background:var(--raise);border:1px solid var(--line);color:var(--ink-2);
+  display:flex;align-items:center;justify-content:center;font:700 14px/1 var(--display)}
+.pick.gly svg{width:18px;height:18px}
+.pick[aria-pressed="true"]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--green)}
+.pick.gly[aria-pressed="true"]{color:var(--green);border-color:transparent}
+.sheetrow{display:flex;gap:9px;margin-top:22px}
+.sheetrow .btn{flex:1 1 auto}
+.danger{appearance:none;cursor:pointer;width:100%;margin-top:11px;
+  border:1px solid var(--line);background:none;color:var(--ink-3);
+  font:600 12.5px/1 var(--ui);padding:13px;border-radius:13px;
+  transition:color .15s,border-color .15s,background .15s}
+.danger:hover,.danger.armed{color:var(--red);border-color:var(--red-line);
+  background:var(--red-soft)}
+.phrow{display:flex;align-items:center;gap:12px}
+.phrow .av{width:56px;height:56px;font-size:19px}
+.phrow .av svg{width:24px;height:24px}
+
+/* -- buttons ---------------------------------------------------- */
+.btn{display:flex;align-items:center;justify-content:center;gap:9px;
+  min-height:50px;border-radius:var(--r-sm);text-decoration:none;
+  font:700 15px/1 var(--ui);letter-spacing:-.2px;border:0;cursor:pointer;
+  transition:filter .15s,transform .1s,background .15s,border-color .15s}
+.btn:active{transform:scale(.985)}
+.btn svg{width:17px;height:17px;flex:none}
+.btn-main{color:#04130a;
+  background:linear-gradient(180deg,var(--green-2),var(--green) 55%,var(--green-3));
+  box-shadow:0 8px 26px rgba(91,217,138,.18),inset 0 1px 0 rgba(255,255,255,.45)}
+.btn-main:hover{filter:brightness(1.06)}
+.btn-ghost{background:var(--raise);color:var(--ink);border:1px solid var(--line-2)}
+.btn-ghost:hover{border-color:var(--green-line);color:var(--green)}
+.btn-x{flex:none;width:50px;background:var(--raise);color:var(--ink);
+  border:1px solid var(--line-2)}
+.btn-x:hover{background:var(--raise-2);border-color:var(--green-line)}
+
+/* -- callout rewards entry --------------------------------------- */
+.rew{padding:15px 16px;display:grid;grid-template-columns:38px minmax(0,1fr);
+  gap:13px 14px;align-items:center;margin-bottom:10px}
+.rew .ic{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;
+  justify-content:center;background:var(--green-soft);border:1px solid var(--green-line)}
+.rew .ic svg{width:19px;height:19px}
+.rew h3{font-size:15px;font-weight:600;letter-spacing:-.15px;font-family:var(--ui)}
+.rew p{font-size:12.4px;color:var(--ink-3);line-height:1.45;margin-top:3px}
+.rew .rewf{grid-column:1/-1}
+.rewtot{grid-column:1/-1;display:flex;gap:16px;flex-wrap:wrap;padding-top:2px;
+  font-size:11.5px;color:var(--ink-3)}
+.rewtot b{display:block;color:var(--green);font:700 14px/1.3 var(--display);
+  font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+
+/* -- week strip & month calendar --------------------------------- */
+.pcard{padding:14px 13px 13px}
+.pnav{display:flex;align-items:center;gap:8px;margin-bottom:13px}
+.pnav span{flex:1;text-align:center;font:600 13.5px/1 var(--ui);letter-spacing:-.2px;
+  color:var(--ink)}
+.step.sm{width:34px;height:34px;border-radius:11px}
+.step.sm svg{width:14px;height:14px}
+
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wd{position:relative;appearance:none;cursor:pointer;padding:9px 2px 8px;
+  border-radius:12px;border:1px solid var(--line);background:var(--raise);
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  font:inherit;color:var(--ink);transition:border-color .15s,transform .1s;min-width:0}
+.wd:active{transform:scale(.96)}
+.wd .dw{font:600 9px/1 var(--ui);letter-spacing:.7px;text-transform:uppercase;
+  color:var(--ink-3)}
+.wd.up .dw,.wd.dn2 .dw{color:var(--ink-2)}
+.wd .dn{font:700 14px/1 var(--display);letter-spacing:-.4px}
+.wd .dv{font:600 9.5px/1 var(--ui);font-variant-numeric:tabular-nums;color:var(--ink-3);
+  white-space:nowrap}
+.wd.up{background:rgba(91,217,138,var(--a,.14));border-color:var(--green-line)}
+.wd.dn2{background:rgba(240,116,111,var(--a,.14));border-color:var(--red-line)}
+.wd.up .dv{color:var(--green)}
+.wd.dn2 .dv{color:var(--red)}
+.wd.sel{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--green)}
+.wd.fut{opacity:.35;cursor:default}
+.wd .paid{position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;
+  background:var(--green-2)}
+
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal.head{margin-bottom:5px}
+.cal.head span{text-align:center;font:600 9px/1 var(--ui);letter-spacing:.7px;
+  text-transform:uppercase;color:var(--ink-3);padding:2px 0}
+.cday{position:relative;appearance:none;cursor:pointer;aspect-ratio:1/1;
+  border-radius:10px;border:1px solid var(--line);background:var(--raise);
+  display:flex;align-items:center;justify-content:center;
+  font:600 12px/1 var(--ui);font-variant-numeric:tabular-nums;color:var(--ink-2);
+  transition:border-color .15s,transform .1s;min-width:0;padding:0}
+.cday:active{transform:scale(.94)}
+.cday.pad{border-color:transparent;background:none;cursor:default}
+.cday.up{background:rgba(91,217,138,var(--a,.14));border-color:var(--green-line);
+  color:var(--ink)}
+.cday.dn2{background:rgba(240,116,111,var(--a,.14));border-color:var(--red-line);
+  color:var(--ink)}
+.cday.sel{box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--green)}
+.cday.fut{opacity:.3;cursor:default}
+.cday .paid{position:absolute;top:4px;right:4px;width:5px;height:5px;border-radius:50%;
+  background:var(--green-2)}
+
+.legend{display:flex;gap:13px;flex-wrap:wrap;margin-top:13px;padding-top:12px;
+  border-top:1px solid var(--line);font-size:11px;color:var(--ink-3)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:11px;height:11px;border-radius:4px;flex:none;border:1px solid var(--line)}
+.legend i.g{background:rgba(91,217,138,.45);border-color:var(--green-line)}
+.legend i.r{background:rgba(240,116,111,.45);border-color:var(--red-line)}
+.legend i.n{background:var(--raise)}
+.legend i.p{background:var(--green-2);border-radius:50%;width:8px;height:8px;border:0}
+
+/* -- insight tiles ------------------------------------------------ */
+.ins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.tile{padding:15px 15px 14px;min-width:0}
+.tile .k{display:flex;align-items:center;gap:6px;font:600 9.5px/1 var(--ui);
+  letter-spacing:1px;text-transform:uppercase;color:var(--ink-3)}
+.tile .k svg{width:11px;height:11px;color:var(--green);flex:none}
+.tile .v{display:block;margin-top:9px;font:700 21px/1.1 var(--display);
+  letter-spacing:-.8px;font-variant-numeric:tabular-nums;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .v.up{color:var(--green)}
+.tile .v.dn{color:var(--red)}
+.tile .s{display:block;margin-top:6px;font-size:11.5px;color:var(--ink-3);
+  line-height:1.4}
+@media (max-width:359px){.ins{grid-template-columns:minmax(0,1fr)}}
+
+/* -- sidebar ------------------------------------------------------
+   A fixed rail from 980px up; below that the same markup is a drawer
+   the header's button slides in over a scrim. */
+.rail{position:fixed;z-index:50;left:0;top:0;bottom:0;width:266px;
+  background:var(--surface);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;overflow-y:auto;
+  padding:calc(14px + env(safe-area-inset-top,0px)) 12px
+          calc(16px + env(safe-area-inset-bottom,0px))
+          max(12px,env(safe-area-inset-left,0px));
+  transform:translateX(-101%);transition:transform .26s cubic-bezier(.3,.8,.3,1)}
+.rail.open{transform:none;box-shadow:0 0 70px rgba(0,0,0,.85)}
+.railhead{display:flex;align-items:center;gap:11px;padding:6px 8px 4px}
+.railhead img{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none;
+  background:var(--raise);box-shadow:0 0 0 1px var(--line-2)}
+.railhead .n{font:700 15.5px/1.15 var(--display);letter-spacing:-.45px;
+  display:flex;align-items:center;gap:5px}
+.railhead .n svg{width:12px;height:12px;flex:none}
+.railhead .s{font:500 9.5px/1 var(--ui);letter-spacing:1.1px;text-transform:uppercase;
+  color:var(--ink-3);margin-top:4px}
+.navgrp{display:flex;flex-direction:column;gap:2px}
+.navlab{display:block;font:600 9.5px/1 var(--ui);letter-spacing:1.1px;
+  text-transform:uppercase;color:var(--ink-3);padding:18px 11px 8px}
+.nav{appearance:none;border:0;cursor:pointer;background:none;text-align:left;
+  display:flex;align-items:center;gap:11px;padding:11px;border-radius:13px;
+  color:var(--ink-2);font:600 14px/1 var(--ui);letter-spacing:-.15px;
+  transition:background .15s,color .15s}
+.nav svg{width:16px;height:16px;flex:none;opacity:.75}
+.nav .badge{margin-left:auto;font:600 10.5px/1 var(--ui);color:var(--ink-3);
+  font-variant-numeric:tabular-nums;background:var(--raise);border-radius:999px;
+  padding:4px 7px}
+.nav:hover{background:var(--raise);color:var(--ink)}
+.nav[aria-current="page"]{background:var(--green-soft);color:var(--green)}
+.nav[aria-current="page"] svg{opacity:1}
+.nav[aria-current="page"] .badge{color:var(--green);background:rgba(91,217,138,.16)}
+.railfoot{margin-top:auto;padding:16px 11px 0;border-top:1px solid var(--line);
+  font-size:10.5px;color:var(--ink-3);line-height:1.65}
+.scrim{position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.62);
+  opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.burger{flex:none;width:38px;height:38px;border-radius:12px;background:var(--raise);
+  border:1px solid var(--line);color:var(--ink-2);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:color .15s}
+.burger:hover{color:var(--ink)}
+.burger svg{width:17px;height:17px}
+@media (min-width:980px){
+  .rail{transform:none;box-shadow:none}
+  .scrim,.burger{display:none}
+  body{padding-left:266px}
+  .page{max-width:780px}
+  .top .pfp{display:none}
+}
+
+/* a pane's first section needs no extra gap under the hero */
+.pane>section:first-child,.pane>.card:first-child{margin-top:22px}
+.ptitle{margin:22px 0 0}
+.ptitle h2{font-size:20px;font-weight:700;letter-spacing:-.6px}
+.ptitle p{margin-top:7px;color:var(--ink-2);font-size:13.6px;line-height:1.55}
+
+/* -- day note ----------------------------------------------------- */
+.notewrap{position:relative;margin-top:10px}
+.notewrap textarea{width:100%;min-height:76px;resize:vertical;background:var(--raise);
+  border:1px solid var(--line);border-radius:14px;color:var(--ink);
+  font:400 14px/1.55 var(--ui);padding:24px 13px 11px;appearance:none;
+  transition:border-color .15s,background .15s}
+.notewrap textarea:focus{border-color:var(--green-line);background:var(--raise-2);
+  outline:none}
+.notewrap span{position:absolute;left:14px;top:9px;font:600 9px/1 var(--ui);
+  letter-spacing:.9px;text-transform:uppercase;color:var(--ink-3);pointer-events:none}
+
+/* -- allocation + account comparison ------------------------------ */
+.allocbar{display:flex;gap:2px;height:11px;border-radius:999px;overflow:hidden;
+  background:var(--raise);margin-top:4px}
+.allocbar i{display:block;height:100%;border-radius:999px;min-width:0}
+.allockeys{display:flex;flex-direction:column;gap:1px;margin-top:13px;
+  background:var(--line);border:1px solid var(--line);border-radius:var(--r-sm);
+  overflow:hidden}
+.akey{background:var(--surface);display:grid;
+  grid-template-columns:11px minmax(0,1fr) auto auto;gap:11px;align-items:center;
+  padding:11px 13px;font-size:13px}
+.akey i{width:11px;height:11px;border-radius:4px}
+.akey .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2)}
+.akey .pc{font:600 12.5px/1 var(--ui);color:var(--ink-3);font-variant-numeric:tabular-nums;
+  min-width:40px;text-align:right}
+.akey .am{font:600 13px/1 var(--ui);font-variant-numeric:tabular-nums;
+  min-width:72px;text-align:right}
+
+.cmp{display:flex;flex-direction:column;gap:10px}
+.cmprow{padding:15px 16px 13px}
+.cmphead{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;
+  align-items:center}
+.cmphead .av{width:40px;height:40px;font-size:14px}
+.cmphead .av svg{width:18px;height:18px}
+.cmphead .nm{min-width:0}
+.cmphead .nm b{display:block;font:600 15px/1.25 var(--ui);letter-spacing:-.2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmphead .nm span{display:block;font-size:11.5px;color:var(--ink-3);margin-top:3px}
+.cmphead .tt{text-align:right;font:700 17px/1.2 var(--display);letter-spacing:-.4px;
+  font-variant-numeric:tabular-nums;padding-right:3px}
+.cmpgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;
+  margin-top:13px;padding-top:12px;border-top:1px solid var(--line)}
+.cst{min-width:0}
+.cst .l{display:block;font:600 9px/1 var(--ui);letter-spacing:.9px;
+  text-transform:uppercase;color:var(--ink-3)}
+.cst .v{display:block;margin-top:6px;font:600 14px/1.2 var(--ui);
+  font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.cst .v.up{color:var(--green)}
+.cst .v.dn{color:var(--red)}
+
+/* -- history ------------------------------------------------------ */
+.hist{display:flex;flex-direction:column;gap:1px;background:var(--line);
+  border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.drow{background:var(--surface);display:grid;
+  grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;
+  padding:13px 15px;align-items:baseline;cursor:pointer;text-align:left;
+  border:0;font:inherit;color:inherit;width:100%}
+.drow:hover{background:var(--raise)}
+.drow.sel{background:var(--raise)}
+.drow .d{font:600 13.5px/1.3 var(--ui);letter-spacing:-.1px}
+.drow .sub{grid-column:1/-1;font-size:11.5px;color:var(--ink-3);margin-top:5px}
+.drow .tt{font:600 14px/1.3 var(--ui);font-variant-numeric:tabular-nums;
+  text-align:right}
+.drow .pf{font:600 12.5px/1.3 var(--ui);font-variant-numeric:tabular-nums;
+  text-align:right;min-width:74px}
+.drow .pf.up{color:var(--green)}
+.drow .pf.dn{color:var(--red)}
+.drow .nt{grid-column:1/-1;margin-top:7px;font-size:12.5px;color:var(--ink-2);
+  line-height:1.5;border-left:2px solid var(--green-line);padding-left:10px}
+.drow .rw{display:inline-flex;align-items:center;gap:4px;color:var(--green)}
+.drow .rw svg{width:10px;height:10px}
+
+/* -- guide view -------------------------------------------------- */
+.back{display:inline-flex;align-items:center;gap:8px;margin-top:18px;
+  font:600 13px/1 var(--ui);color:var(--ink-2);text-decoration:none;
+  border:1px solid var(--line);background:var(--surface);padding:11px 15px;
+  border-radius:999px;cursor:pointer;transition:border-color .15s,color .15s}
+.back:hover{border-color:var(--green-line);color:var(--ink)}
+.back svg{width:13px;height:13px;transform:rotate(180deg)}
+.gtitle{margin-top:20px}
+.gtitle h1{font-size:27px;font-weight:700;letter-spacing:-.9px;line-height:1.14}
+.gtitle p{margin-top:10px;color:var(--ink-2);font-size:14.5px;line-height:1.6}
+.glance{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:4px}
+.g1{padding:15px 10px 14px;text-align:center;border-radius:var(--r-sm)}
+.g1 .n{display:block;font:700 17px/1.1 var(--display);color:var(--green);letter-spacing:-.5px}
+.g1 .l{display:block;font-size:10.5px;color:var(--ink-3);margin-top:6px;line-height:1.4}
+
+.panel{padding:18px 16px 14px}
+.chart{display:flex;align-items:flex-end;gap:5px;height:172px;padding-top:24px;
+  position:relative}
+.avg{position:absolute;left:0;right:0;bottom:var(--avg);height:1px;
+  background:repeating-linear-gradient(90deg,var(--line-2) 0 5px,transparent 5px 10px)}
+.avg b{position:absolute;left:0;top:-15px;font:500 9.5px/1 var(--ui);
+  color:var(--ink-3);letter-spacing:.4px;text-transform:uppercase;
+  background:var(--surface);padding:0 5px 0 0}
+.bar{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;
+  justify-content:flex-end;align-items:center;gap:8px;background:none;border:0;
+  padding:0;cursor:pointer;position:relative;font:inherit;
+  -webkit-tap-highlight-color:transparent}
+.bar i{display:block;width:100%;height:var(--h);min-height:3px;border-radius:6px 6px 0 0;
+  background:linear-gradient(180deg,var(--green-2),var(--green) 65%,var(--green-3));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3);transition:filter .15s}
+.bar:hover i,.bar.on i{filter:brightness(1.18) saturate(1.1)}
+.bar span{font:500 10px/1 var(--ui);color:var(--ink-3);font-variant-numeric:tabular-nums}
+.peak{position:absolute;top:-21px;left:50%;transform:translateX(-50%);white-space:nowrap;
+  font:600 11px/1 var(--ui);color:var(--green);font-variant-numeric:tabular-nums}
+.baseline{height:1px;background:var(--line);margin:0 0 10px}
+
+.proof{display:flex;align-items:flex-start;gap:11px;overflow-x:auto;
+  scroll-snap-type:x mandatory;padding-bottom:5px;margin:11px -2px 0;scrollbar-width:none}
+.proof::-webkit-scrollbar{display:none}
+.shot{flex:0 0 76%;scroll-snap-align:center;cursor:zoom-in;overflow:hidden;
+  display:flex;flex-direction:column;padding:0;margin:0;transition:transform .18s}
+.shot:hover{transform:translateY(-2px)}
+.shot img{width:100%;display:block;background:#000}
+.shot figcaption{padding:12px 14px;font-size:11.5px;color:var(--ink-3);
+  border-top:1px solid var(--line);line-height:1.45}
+.shot figcaption b{color:var(--ink-2);font-weight:600;display:block;margin-bottom:1px}
+@media (min-width:560px){.proof{overflow:visible}.shot{flex:1 1 0}}
+
+#lb{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.94);display:none;
+  align-items:center;justify-content:center;
+  padding:max(16px,env(safe-area-inset-left,0px));cursor:zoom-out}
+#lb.on{display:flex}
+#lb img{max-width:100%;max-height:92vh;border-radius:var(--r-sm);object-fit:contain}
+
+.setup{display:flex;flex-direction:column;gap:9px}
+.req{padding:16px 17px;display:grid;grid-template-columns:30px minmax(0,1fr);
+  gap:13px;align-items:start}
+.req .b{width:30px;height:30px;border-radius:999px;background:var(--green-soft);
+  border:1px solid var(--green-line);display:flex;align-items:center;justify-content:center}
+.req .b svg{width:14px;height:14px;fill:var(--green)}
+.req h3{font-size:15px;font-weight:600;letter-spacing:-.15px;margin-bottom:4px;
+  font-family:var(--ui)}
+.req p{font-size:13.8px;color:var(--ink-2);line-height:1.58}
+
+.steps{position:relative;display:flex;flex-direction:column;gap:11px;
+  counter-reset:s;padding-left:42px}
+.steps::before{content:"";position:absolute;left:14px;top:14px;bottom:14px;width:2px;
+  border-radius:2px;
+  background:linear-gradient(180deg,var(--green),var(--green-line) 70%,transparent)}
+.pstep{counter-increment:s;padding:16px 18px;position:relative}
+.pstep::before{content:counter(s);position:absolute;left:-42px;top:14px;
+  width:30px;height:30px;border-radius:999px;color:#04130a;
+  background:linear-gradient(180deg,var(--green-2),var(--green));
+  font:700 12.5px/30px var(--display);text-align:center;
+  box-shadow:0 0 0 4px var(--bg),0 2px 10px rgba(91,217,138,.3)}
+.pstep h3{font-size:15.5px;font-weight:600;letter-spacing:-.2px;margin-bottom:5px;
+  font-family:var(--ui)}
+.pstep p{font-size:13.8px;color:var(--ink-2);line-height:1.58}
+.pstep p+p{margin-top:7px}
+.pstep em{color:var(--green);font-style:normal;font-weight:600}
+.pstep .key{display:inline-flex;align-items:center;gap:5px;margin-bottom:7px;
+  font:600 9.5px/1 var(--ui);letter-spacing:1.1px;text-transform:uppercase;
+  color:var(--green);background:var(--green-soft);border:1px solid var(--green-line);
+  padding:5px 9px;border-radius:999px}
+
+.clock{margin-top:11px;padding:17px 18px;display:grid;
+  grid-template-columns:auto minmax(0,1fr);gap:15px;align-items:center;
+  border-color:transparent;
+  background:
+    linear-gradient(180deg,rgba(91,217,138,.09),rgba(91,217,138,.02)) padding-box,
+    linear-gradient(180deg,var(--green-line),rgba(91,217,138,.08)) border-box}
+.clock .big{font:700 23px/1 var(--display);color:var(--green);letter-spacing:-.7px;
+  white-space:nowrap}
+.clock .lbl{font-size:13.2px;color:var(--ink-2);line-height:1.5}
+.clock .lbl b{color:var(--ink);font-weight:600;display:block;font-size:14px;
+  margin-bottom:3px}
+
+.targets{display:flex;flex-direction:column;gap:1px;background:var(--line);
+  border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.target{background:var(--surface);padding:16px 17px;display:grid;
+  grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;align-items:center}
+.target .t{font-size:14.5px;font-weight:600;letter-spacing:-.1px}
+.target .x{font:700 14.5px/1 var(--display);color:var(--green);
+  background:var(--green-soft);border:1px solid var(--green-line);
+  padding:7px 12px;border-radius:999px;white-space:nowrap}
+.target .d{grid-column:1/-1;font-size:13px;color:var(--ink-2);line-height:1.5}
+
+.rulelist{display:flex;flex-direction:column;gap:9px}
+.rl{padding:15px 17px;display:grid;grid-template-columns:24px minmax(0,1fr);
+  gap:12px;align-items:start}
+.rl .m{width:24px;height:24px;border-radius:999px;background:var(--green-soft);
+  color:var(--green);font:700 12px/24px var(--ui);text-align:center}
+.rl.no .m{color:var(--red);background:var(--red-soft)}
+.rl h3{font-size:14.5px;font-weight:600;margin-bottom:3px;font-family:var(--ui)}
+.rl p{font-size:13.5px;color:var(--ink-2);line-height:1.55}
+
+.note{border:1px solid var(--line);border-left:2px solid var(--green);
+  background:var(--surface);border-radius:var(--r-xs);padding:14px 16px;
+  font-size:12.8px;color:var(--ink-2);line-height:1.6;margin-top:13px}
+
+.cta{margin-top:34px;padding:26px 20px 22px;text-align:center;
+  border-radius:var(--r-lg);border:1px solid transparent;
+  background:
+    radial-gradient(120% 130% at 50% 0%,rgba(91,217,138,.15),transparent 66%) padding-box,
+    linear-gradient(var(--surface),var(--surface)) padding-box,
+    linear-gradient(180deg,var(--green-line),rgba(255,255,255,.04)) border-box}
+.cta h2{font-size:20px;font-weight:700;letter-spacing:-.5px}
+.cta p{margin-top:9px;color:var(--ink-2);font-size:14px;line-height:1.6}
+.cta .btns{display:flex;gap:9px;margin-top:18px}
+.cta .btn-main{flex:1 1 auto}
+
+footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);
+  font-size:11.5px;color:var(--ink-3);line-height:1.7;text-align:center}
+.flinks{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.flink{display:inline-flex;align-items:center;gap:7px;color:var(--ink-2);
+  font-weight:600;font-size:12.5px;text-decoration:none;padding:9px 14px;
+  border-radius:999px;border:1px solid var(--line);background:var(--surface);
+  cursor:pointer;transition:border-color .15s,color .15s}
+.flink:hover{border-color:var(--green-line);color:var(--ink)}
+.flink svg{width:13px;height:13px;flex:none}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- pump.fun's pill mark, drawn inline: the artifact CSP blocks external images. -->
+  <symbol id="pill" viewBox="0 0 32 32">
+    <g transform="rotate(-45 16 16)">
+      <clipPath id="pillclip"><rect x="9.5" y="3" width="13" height="26" rx="6.5"/></clipPath>
+      <g clip-path="url(#pillclip)">
+        <rect x="9.5" y="3" width="13" height="13" fill="#5bd98a"/>
+        <rect x="9.5" y="16" width="13" height="13" fill="#eef3f0"/>
+      </g>
+      <rect x="9.5" y="3" width="13" height="26" rx="6.5" fill="none"
+            stroke="rgba(0,0,0,.28)" stroke-width="1"/>
+    </g>
+  </symbol>
+  <symbol id="pillmono" viewBox="0 0 32 32">
+    <g transform="rotate(-45 16 16)" fill="none" stroke="currentColor" stroke-width="2.4">
+      <rect x="9.5" y="3" width="13" height="26" rx="6.5"/>
+      <path d="M9.5 16h13"/>
+    </g>
+  </symbol>
+  <symbol id="x" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.45-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117l11.966 15.644Z"/>
+  </symbol>
+  <symbol id="check" viewBox="0 0 16 16">
+    <path d="M6.2 12.3 2.4 8.5l1.3-1.3 2.5 2.5 6.1-6.1 1.3 1.3-7.4 7.4Z"/>
+  </symbol>
+  <symbol id="arrow" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+          stroke-linejoin="round" d="M5 12h13m-5-6 6 6-6 6"/>
+  </symbol>
+  <symbol id="verified" viewBox="0 0 24 24">
+    <path fill="#5bd98a" d="m12 1.5 2.6 2.1 3.3-.3.9 3.2 2.8 1.8-1.3 3.1 1.3 3.1-2.8 1.8-.9 3.2-3.3-.3L12 22.5l-2.6-2.1-3.3.3-.9-3.2-2.8-1.8L3.7 12 2.4 8.9l2.8-1.8.9-3.2 3.3.3L12 1.5Z"/>
+    <path fill="#04130a" d="m10.9 15.4-3.1-3.1 1.3-1.4 1.8 1.8 4.1-4.1 1.3 1.4-5.4 5.4Z"/>
+  </symbol>
+  <symbol id="bolt" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M13.5 2 4 13.2h6L9.8 22 20 10.3h-6.6L13.5 2Z"/>
+  </symbol>
+  <symbol id="cube" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"
+          d="M12 2.6 20.5 7v10L12 21.4 3.5 17V7L12 2.6Zm0 0V12m0 0 8.5-5M12 12l-8.5-5M12 12v9.4"/>
+  </symbol>
+  <symbol id="gem" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"
+          d="M6.5 3h11l4 6-9.5 12L2.5 9l4-6Zm-4 6h19M8.5 9 12 3m3.5 6L12 3m0 18 3.5-12M12 21 8.5 9"/>
+  </symbol>
+  <symbol id="clock" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-13.5V12l3.5 2"/>
+  </symbol>
+  <symbol id="star" viewBox="0 0 24 24">
+    <path fill="currentColor" d="m12 2.6 2.9 5.9 6.5.95-4.7 4.58 1.11 6.47L12 17.45 6.19 20.5 7.3 14.03 2.6 9.45l6.5-.95L12 2.6Z"/>
+  </symbol>
+  <symbol id="coin" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
+          d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm2.6-11.7c-.5-.7-1.5-1.1-2.6-1.1-1.5 0-2.5.7-2.5 1.8 0 2.4 5 1.2 5 3.7 0 1.1-1 1.9-2.5 1.9-1.2 0-2.2-.5-2.7-1.2M12 6.7v10.6"/>
+  </symbol>
+  <symbol id="menu" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          d="M4 7h16M4 12h16M4 17h16"/>
+  </symbol>
+  <symbol id="grid" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"
+          d="M4 4h6.5v6.5H4V4Zm9.5 0H20v6.5h-6.5V4ZM4 13.5h6.5V20H4v-6.5Zm9.5 0H20V20h-6.5v-6.5Z"/>
+  </symbol>
+  <symbol id="pencil" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"
+          d="m14.5 5.5 4 4L9 19H5v-4l9.5-9.5Zm-2.5 2.5 4 4"/>
+  </symbol>
+  <symbol id="wallet" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"
+          d="M3.5 7.5h17v12h-17v-12Zm0 0 13-3.5v3.5m.5 5.5h3.5v3H17a1.5 1.5 0 0 1 0-3Z"/>
+  </symbol>
+  <symbol id="bulb" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"
+          d="M9.5 18h5m-4.5 2.5h4M12 3a6 6 0 0 1 3.5 10.9V15h-7v-1.1A6 6 0 0 1 12 3Z"/>
+  </symbol>
+  <symbol id="chartup" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"
+          stroke-linecap="round" d="M4 19.5h16M5 15l4.5-5 3.5 3 5.5-6.5M19.5 6.5h-4m4 0v4"/>
+  </symbol>
+  <symbol id="rows" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
+          d="M4 6.5h16M4 12h16M4 17.5h16M7.5 3.5v17"/>
+  </symbol>
+  <symbol id="save" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
+          stroke-linejoin="round" d="M12 3.5v11m0 0 4-4m-4 4-4-4M4.5 16.5v4h15v-4"/>
+  </symbol>
+  <symbol id="dot" viewBox="0 0 12 12"><circle cx="6" cy="6" r="3.2"/></symbol>
+  <symbol id="left" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+          stroke-linejoin="round" d="M14.5 6 8.5 12l6 6"/>
+  </symbol>
+  <symbol id="right" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+          stroke-linejoin="round" d="M9.5 6l6 6-6 6"/>
+  </symbol>
+  <symbol id="cal" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"
+          d="M4 7.5h16v13H4v-13Zm0 4h16M8.5 4v4m7-4v4"/>
+  </symbol>
+  <symbol id="up" viewBox="0 0 12 12">
+    <path fill="currentColor" d="M6 1.5 11 9H1l5-7.5Z"/>
+  </symbol>
+  <symbol id="down" viewBox="0 0 12 12">
+    <path fill="currentColor" d="M6 10.5 1 3h10l-5 7.5Z"/>
+  </symbol>
+  <symbol id="plus" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+          d="M12 5v14M5 12h14"/>
+  </symbol>
+  <symbol id="copy" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"
+          d="M9 9h11v11H9V9Zm-5 6V4h11v3"/>
+  </symbol>
+  <symbol id="cam" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"
+          d="M3 8h3.5L8 5.5h8L17.5 8H21v12H3V8Zm9 9.5a3.75 3.75 0 1 0 0-7.5 3.75 3.75 0 0 0 0 7.5Z"/>
+  </symbol>
+</svg>
+
+<div class="scrim" id="scrim"></div>
+
+<nav class="rail" id="rail" aria-label="Sections">
+  <div class="railhead">
+    <img src="avatar.jpg" alt="">
+    <div>
+      <div class="n">Perfecting <svg aria-label="verified"><use href="#verified"></use></svg></div>
+      <div class="s">Account desk</div>
+    </div>
+  </div>
+  <span class="navlab">The desk</span>
+  <div class="navgrp">
+      <button class="nav" data-view="overview" aria-current="page"><svg><use href="#grid"></use></svg> Overview</button>
+      <button class="nav" data-view="log"><svg><use href="#pencil"></use></svg> Log the day</button>
+      <button class="nav" data-view="accounts"><svg><use href="#wallet"></use></svg> Accounts<span class="badge" id="nb-acct"></span></button>
+      <button class="nav" data-view="calendar"><svg><use href="#cal"></use></svg> Calendar</button>
+      <button class="nav" data-view="insights"><svg><use href="#bulb"></use></svg> Insights</button>
+      <button class="nav" data-view="growth"><svg><use href="#chartup"></use></svg> Growth</button>
+      <button class="nav" data-view="history"><svg><use href="#rows"></use></svg> History<span class="badge" id="nb-hist"></span></button>
+  </div>
+  <span class="navlab">Reference</span>
+  <div class="navgrp">
+    <button class="nav" data-view="guide">
+      <svg><use href="#pillmono"></use></svg> Rewards playbook</button>
+  </div>
+  <div class="railfoot">
+    Balances are whatever you type in &mdash; this is a ledger, not a wallet
+    connection. Private to you.
+  </div>
+</nav>
+
+<div class="page">
+  <header class="top">
+    <button class="burger" id="burger" aria-label="Open navigation" aria-expanded="false"
+            aria-controls="rail"><svg><use href="#menu"></use></svg></button>
+    <img class="pfp" src="avatar.jpg" alt="">
+    <div class="who">
+      <span class="nm">Perfecting <svg aria-label="verified"><use href="#verified"></use></svg></span>
+      <span class="sub" id="topsub">Overview</span>
+    </div>
+    <span class="sync" id="sync" data-s="off" role="status"><i></i><span id="syncl">Loading</span></span>
+  </header>
+
+  <div id="context">
+    <div class="daybar">
+      <button class="step" id="prev" aria-label="Previous day">
+        <svg><use href="#left"></use></svg></button>
+      <label class="dlabel" id="dlabel">
+        <svg aria-hidden="true"><use href="#cal"></use></svg>
+        <span id="dtext">&mdash;</span>
+        <input type="date" id="dpick" aria-label="Pick a day">
+      </label>
+      <button class="step" id="next" aria-label="Next day">
+        <svg><use href="#right"></use></svg></button>
+      <button class="today" id="todaybtn">Today</button>
+    </div>
+
+    <div class="hero card">
+      <p class="hlabel" id="herolabel">Total across all accounts</p>
+      <span class="htotal money" id="herototal">$0.00</span>
+      <div class="hrow">
+        <span class="delta flat" id="herodelta"><svg><use href="#dot"></use></svg>
+          <span>$0.00</span></span>
+        <span class="vs" id="herovs">no earlier day recorded</span>
+      </div>
+      <div class="split">
+        <div class="sbar" role="img" aria-label="Split between cash and coins" id="sbar">
+          <i class="su" style="flex:1"></i><i class="sc" style="flex:1"></i>
+        </div>
+        <div class="skeys">
+          <span class="skey"><i class="swatch u"></i><span>USD cash<b class="money" id="kusd">$0.00</b></span></span>
+          <span class="skey"><i class="swatch c"></i><span>In coins<b class="money" id="kcoin">$0.00</b></span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ OVERVIEW ============ -->
+  <div class="pane" id="pane-overview">
+    <section>
+      <div class="shead"><h2>This week</h2>
+        <span id="ovrange" style="margin-left:auto;font-size:12px;color:var(--ink-3)"></span></div>
+      <div class="card pcard">
+        <div class="week" id="ovweek"></div>
+        <div class="legend">
+          <span><i class="g"></i> green day</span>
+          <span><i class="r"></i> red day</span>
+          <span><i class="n"></i> nothing logged</span>
+          <span><i class="p"></i> rewards paid</span>
+        </div>
+        <p class="cnote" id="ovsum"></p>
+      </div>
+    </section>
+
+    <section>
+      <div class="shead"><h2>Insights</h2>
+        <span style="margin-left:auto;font-size:12px;color:var(--ink-3)">this week</span></div>
+      <div class="ins" id="ins"></div>
+    </section>
+
+    <section>
+      <div class="shead"><h2>Accounts</h2>
+        <span id="acount" style="margin-left:auto;font-size:12px;color:var(--ink-3)"></span></div>
+      <div class="cmp" id="ovaccts"></div>
+      <div class="tools">
+        <button class="tool" data-view="accounts">Compare all of them
+          <svg><use href="#arrow"></use></svg></button>
+        <button class="tool" data-view="log">Log today
+          <svg><use href="#pencil"></use></svg></button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ LOG ============ -->
+  <div class="pane" id="pane-log" hidden>
+    <div class="ptitle"><h2>Log the day</h2>
+      <p>Cash and coins for each account, what the callouts paid, and a line about
+        the day if it's worth remembering. Everything saves as you type.</p></div>
+
+    <div class="card rew" style="margin-top:18px">
+      <span class="ic"><svg><use href="#pill"></use></svg></span>
+      <div class="rewtxt">
+        <h3>Callout rewards</h3>
+        <p>What pump.fun paid out today. It lands 3&ndash;4 PM &mdash; leave it blank on a
+          day that paid nothing.</p>
+      </div>
+      <label class="f rewf">
+        <span>Paid on this day</span>
+        <input type="text" inputmode="decimal" id="rewin" placeholder="0.00"
+               autocomplete="off">
+      </label>
+      <div class="rewtot">
+        <span>This week<b class="money" id="rweek">$0.00</b></span>
+        <span>This month<b class="money" id="rmonth">$0.00</b></span>
+        <span>All time<b class="money" id="rall">$0.00</b></span>
+      </div>
+    </div>
+
+    <label class="notewrap">
+      <span>Note on the day</span>
+      <textarea id="notein" maxlength="400" rows="3"
+        placeholder="What moved, what you called, why it went the way it did."></textarea>
+    </label>
+
+    <p class="lede" id="deskhint" style="margin-top:20px">Type each account's cash and
+      coin value for the day above. It saves as you go.</p>
+    <div class="accts" id="accts"></div>
+    <div class="tools">
+      <button class="tool" id="carry"><svg><use href="#copy"></use></svg>
+        Carry over the day before</button>
+      <button class="tool" id="addacct"><svg><use href="#plus"></use></svg>
+        Add account</button>
+    </div>
+  </div>
+
+  <!-- ============ ACCOUNTS ============ -->
+  <div class="pane" id="pane-accounts" hidden>
+    <div class="ptitle"><h2>Accounts</h2>
+      <p>All of them side by side for <b id="cmpday">today</b>, biggest first.</p></div>
+
+    <section>
+      <div class="shead"><h2>Allocation</h2>
+        <span style="margin-left:auto;font-size:12px;color:var(--ink-3)">share of the total</span></div>
+      <div class="card" style="padding:16px 16px 14px">
+        <div class="allocbar" id="allocbar" role="img" aria-label="Share of the total by account"></div>
+        <div class="allockeys" id="allockeys"></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="shead"><h2>Side by side</h2></div>
+      <div class="cmp" id="cmp"></div>
+    </section>
+  </div>
+
+  <!-- ============ CALENDAR ============ -->
+  <div class="pane" id="pane-calendar" hidden>
+    <section>
+      <div class="shead">
+        <h2 id="phead">The week</h2>
+        <div class="r" role="group" aria-label="Period">
+          <button data-period="week" aria-pressed="true">Week</button>
+          <button data-period="month" aria-pressed="false">Month</button>
+        </div>
+      </div>
+      <div class="card pcard">
+        <div class="pnav">
+          <button class="step sm" id="pprev" aria-label="Earlier"><svg><use href="#left"></use></svg></button>
+          <span id="plabel">&mdash;</span>
+          <button class="step sm" id="pnext" aria-label="Later"><svg><use href="#right"></use></svg></button>
+        </div>
+        <div id="weekwrap"><div class="week" id="week"></div></div>
+        <div id="monthwrap" hidden>
+          <div class="cal head" id="calhead" aria-hidden="true"></div>
+          <div class="cal" id="calgrid"></div>
+        </div>
+        <div class="legend">
+          <span><i class="g"></i> green day</span>
+          <span><i class="r"></i> red day</span>
+          <span><i class="n"></i> nothing logged</span>
+          <span><i class="p"></i> rewards paid</span>
+        </div>
+        <p class="cnote" id="psum"></p>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ INSIGHTS ============ -->
+  <div class="pane" id="pane-insights" hidden>
+    <div class="ptitle"><h2>Insights</h2>
+      <p>What the whole ledger says, not just the day you're on.</p></div>
+
+    <section>
+      <div class="shead"><h2>All time</h2>
+        <span id="allspan" style="margin-left:auto;font-size:12px;color:var(--ink-3)"></span></div>
+      <div class="ins" id="insall"></div>
+    </section>
+
+    <section>
+      <div class="shead"><h2>Callout rewards</h2></div>
+      <div class="ins" id="insrew"></div>
+    </section>
+
+    <section>
+      <div class="shead"><h2>This month against last</h2></div>
+      <div class="ins" id="insmom"></div>
+    </section>
+
+    <section>
+      <div class="shead"><h2>Which account is pulling</h2>
+        <span id="lbspan" style="margin-left:auto;font-size:12px;color:var(--ink-3)"></span></div>
+      <div class="allockeys" id="leader"></div>
+    </section>
+  </div>
+
+  <!-- ============ GROWTH ============ -->
+  <div class="pane" id="pane-growth" hidden>
+    <section>
+      <div class="shead">
+        <h2>Growth</h2>
+        <div class="r" role="group" aria-label="Chart range">
+          <button data-range="7" aria-pressed="false">7d</button>
+          <button data-range="30" aria-pressed="true">30d</button>
+          <button data-range="0" aria-pressed="false">All</button>
+        </div>
+      </div>
+      <div class="card chartcard">
+        <div class="ctitle"><b>Total balance</b><span id="cspan"></span></div>
+        <svg id="eq" role="img" aria-label="Total balance over the days recorded"></svg>
+        <div class="ctitle"><b>Profit per day</b><span>change on the day before</span></div>
+        <svg id="pl" role="img" aria-label="Profit or loss on each recorded day"></svg>
+        <p class="cnote" id="cnote">No days recorded yet.</p>
+        <details class="led">
+          <summary>See the numbers</summary>
+          <table>
+            <thead><tr><th scope="col">Day</th><td>Total</td><td>Profit</td><td>Rewards</td></tr></thead>
+            <tbody id="ledrows"></tbody>
+          </table>
+        </details>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ HISTORY ============ -->
+  <div class="pane" id="pane-history" hidden>
+    <div class="ptitle"><h2>History</h2>
+      <p>Every day you've logged, newest first. Tap one to open it on the desk.</p></div>
+    <div class="tools" style="margin-top:16px;margin-bottom:14px">
+      <button class="tool" id="csv" hidden><svg><use href="#save"></use></svg>
+        Download it as a CSV</button>
+    </div>
+    <div class="hist" id="hist"></div>
+  </div>
+
+  <!-- ============ PLAYBOOK ============ -->
+  <div class="pane" id="pane-guide" hidden>
+    <button class="back" data-view="overview"><svg><use href="#arrow"></use></svg>
+      Back to the desk</button>
+
+    <div class="gtitle">
+      <h1>The pump.fun rewards playbook</h1>
+      <p>How I run callouts and get paid for them &mdash; the setup, the loop, what I
+        target and the rules I don't break. Written for whoever I send it to.</p>
+    </div>
+
+    <section style="margin-top:22px">
+      <p class="eyebrow">The short version</p>
+      <div class="glance">
+        <div class="card g1"><span class="n">3&ndash;4 PM</span><span class="l">rewards<br>land daily</span></div>
+        <div class="card g1"><span class="n">4&ndash;5 hrs</span><span class="l">minimum<br>tailer hold</span></div>
+        <div class="card g1"><span class="n">&lt;10</span><span class="l">callouts<br>per week</span></div>
+      </div>
+    </section>
+
+    <section>
+      <p class="eyebrow">Proof</p>
+      <div class="shead"><h2>What it's paid me</h2>
+        <span style="margin-left:auto;font-size:12px;color:var(--ink-3)">Nov 13 &ndash; 23, 2026</span></div>
+      <p class="lede">Eleven days of running the method below, straight off my own account.</p>
+      <div class="card panel">
+        <div class="chart" id="payc">
+          <span class="avg" style="--avg:51.3%"><b>avg $138</b></span>
+          <button class="bar" style="--h:17.5%" data-d="Nov 13" data-v="$51.04" aria-label="Nov 13: $51.04"><i></i><span>13</span></button>
+          <button class="bar" style="--h:22.7%" data-d="Nov 14" data-v="$66.12" aria-label="Nov 14: $66.12"><i></i><span>14</span></button>
+          <button class="bar" style="--h:49.9%" data-d="Nov 15" data-v="$145.64" aria-label="Nov 15: $145.64"><i></i><span>15</span></button>
+          <button class="bar" style="--h:38.9%" data-d="Nov 16" data-v="$113.32" aria-label="Nov 16: $113.32"><i></i><span>16</span></button>
+          <button class="bar" style="--h:41.6%" data-d="Nov 18" data-v="$121.25" aria-label="Nov 18: $121.25"><i></i><span>18</span></button>
+          <button class="bar" style="--h:18.2%" data-d="Nov 19" data-v="$53.05" aria-label="Nov 19: $53.05"><i></i><span>19</span></button>
+          <button class="bar" style="--h:54.7%" data-d="Nov 20" data-v="$159.43" aria-label="Nov 20: $159.43"><i></i><span>20</span></button>
+          <button class="bar" style="--h:100%" data-d="Nov 21" data-v="$291.62" aria-label="Nov 21: $291.62"><b class="peak">$291.62</b><i></i><span>21</span></button>
+          <button class="bar" style="--h:88.4%" data-d="Nov 22" data-v="$257.92" aria-label="Nov 22: $257.92"><i></i><span>22</span></button>
+          <button class="bar" style="--h:42.7%" data-d="Nov 23" data-v="$124.46" aria-label="Nov 23: $124.46"><i></i><span>23</span></button>
+        </div>
+        <div class="baseline"></div>
+        <p class="cnote">Ten payouts totalling <b class="money">$1,383.85</b>, best day
+          <b class="money">$291.62</b>. Nov 17 paid nothing, which is normal: some days the
+          pool just doesn't land for you.</p>
+      </div>
+      <div class="proof">
+        <figure class="card shot" data-full="card.jpg">
+          <img src="card.jpg" alt="pump.fun card showing callouts paid 1,485 dollars, most recent payout November 23 2026 of 124.46">
+          <figcaption><b>$1,485 all time</b>Straight from the app, Nov 23</figcaption>
+        </figure>
+        <figure class="card shot" data-full="payouts.jpg">
+          <img src="payouts.jpg" alt="pump.fun payouts list showing daily payments from November 13 to November 23 2026">
+          <figcaption><b>The payout ledger</b>Every day, itemised</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section>
+      <p class="eyebrow">Step zero</p>
+      <div class="shead"><h2>Get set up first</h2></div>
+      <p class="lede">Three things before your first call. Skip them and the calls don't count
+        for much &mdash; the account has to look like a real trader's.</p>
+      <div class="setup">
+        <div class="card req">
+          <span class="b"><svg><use href="#check"></use></svg></span>
+          <div><h3>Official account on the app</h3>
+            <p>Not a throwaway. One account you actually use, set up properly in the pump.fun
+              app with a profile on it.</p></div>
+        </div>
+        <div class="card req">
+          <span class="b"><svg><use href="#check"></use></svg></span>
+          <div><h3>Funded wallet</h3>
+            <p>Deposit real money in. You can't call something you haven't bought first, and
+              step one of the loop depends on that.</p></div>
+        </div>
+        <div class="card req">
+          <span class="b"><svg><use href="#check"></use></svg></span>
+          <div><h3>10+ real trades behind you</h3>
+            <p>Trade normally for a bit before you start calling. An account with history reads
+              as active; a fresh one that does nothing but post calls reads as a farm.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <p class="eyebrow">The method</p>
+      <div class="shead"><h2>The loop</h2></div>
+      <p class="lede">Same five steps every time. The order matters more than anything else
+        here.</p>
+      <div class="steps">
+        <div class="card pstep">
+          <h3>Buy before you call</h3>
+          <p>The position comes first, always. If I'm not holding it, I don't call it. That's
+            the whole basis of the thing working, and it keeps me honest about what I'm putting
+            in front of people.</p>
+        </div>
+        <div class="card pstep">
+          <h3>Post the callout</h3>
+          <p>Make the call on your profile as soon as you're in. Keep it to what you'd actually
+            tell a friend &mdash; the coin, why, and what you're doing.</p>
+        </div>
+        <div class="card pstep">
+          <h3>Get it in front of people who can tail</h3>
+          <p>The payout scales with the volume that follows you in, so distribution is the
+            actual job. A great pick nobody sees pays nothing. Spread it wide rather than
+            deep.</p>
+        </div>
+        <div class="card pstep">
+          <span class="key">The one that matters</span>
+          <h3>Tell your tailers to hold <em>4&ndash;5 hours minimum</em></h3>
+          <p>This is the step most people get wrong. If everyone who tails you flips out in
+            twenty minutes, the volume evaporates and the call scores badly no matter how good
+            the coin was.</p>
+          <p>I say it up front, every time: get in, then sit on it for four or five hours at
+            least. The people who hold are the ones worth having on your calls.</p>
+        </div>
+        <div class="card pstep">
+          <h3>Let it reach the next-day check</h3>
+          <p>It has to still be in profit when it gets scored. Calls that pop and round-trip
+            overnight are worth far less than a steadier one that holds, so I'd rather call
+            something with legs than something vertical.</p>
+        </div>
+      </div>
+      <div class="card clock">
+        <span class="big">3&ndash;4 PM</span>
+        <span class="lbl"><b>When the money shows up</b>Rewards land in that hour. If you're
+          checking at noon and seeing nothing, you're just early.</span>
+      </div>
+    </section>
+
+    <section>
+      <p class="eyebrow">Selection</p>
+      <div class="shead"><h2>What I target</h2></div>
+      <div class="targets">
+        <div class="target">
+          <span class="t">Boosted / higher market cap</span><span class="x">~2&times;</span>
+          <span class="d">Boosted listings with real size behind them. The bigger caps carry
+            the better multiplier, and they're far likelier to still be green the next day.</span>
+        </div>
+        <div class="target">
+          <span class="t">Base &amp; EVM projects</span><span class="x">~4&times;</span>
+          <span class="d">The best-paying slot on the board right now. Non-Solana tokens are
+            being pushed hard, so this is where I put most of my weekly calls while it lasts.</span>
+        </div>
+        <div class="target">
+          <span class="t">Low caps</span><span class="x">selective</span>
+          <span class="d">Only when I genuinely think whoever tails me can get out ahead. A low
+            cap that works is a great call. A string of ones that don't is how you wreck your
+            average.</span>
+        </div>
+      </div>
+      <p class="note">Those multipliers are how I weigh my own picks based on what I've been
+        paid. pump.fun doesn't publish the actual numbers, and it has changed the formula
+        several times since October, so check your own payouts rather than trusting any fixed
+        figure.</p>
+    </section>
+
+    <section>
+      <p class="eyebrow">Discipline</p>
+      <div class="shead"><h2>Rules I don't break</h2></div>
+      <div class="rulelist">
+        <div class="card rl"><span class="m">&check;</span><div>
+          <h3>Under 10 callouts a week</h3>
+          <p>Calling constantly drags down what each one earns. Fewer, better calls beat volume
+            every week I've tested it.</p></div></div>
+        <div class="card rl no"><span class="m">&times;</span><div>
+          <h3>Never cross-tail</h3>
+          <p>I don't tail the people who tail me, and I don't run in a group that trades each
+            other's calls. That's a closed loop, it's against the rules, and it gets accounts
+            wiped out.</p></div></div>
+        <div class="card rl no"><span class="m">&times;</span><div>
+          <h3>No paid calls, no bots</h3>
+          <p>Nothing bought, nothing automated, no calling a coin because someone paid me to.
+            The whole edge here is that the picks are real.</p></div></div>
+        <div class="card rl"><span class="m">&check;</span><div>
+          <h3>Real account, real trades</h3>
+          <p>One account, funded, with actual trading behind it. Everything I call is a position
+            I took with my own money.</p></div></div>
+      </div>
+    </section>
+
+    <div class="cta">
+      <h2>Run it with me</h2>
+      <p>Follow me on pump.fun to see the calls as they go out, and find me on X if you want to
+        ask anything about the setup.</p>
+      <div class="btns">
+        <a class="btn btn-main" href="https://pump.fun/u/Perfecting" target="_blank" rel="noopener">
+          <svg><use href="#pill"></use></svg> Follow my callouts
+        </a>
+        <a class="btn btn-x" href="https://x.com/Perfecting" target="_blank" rel="noopener"
+           aria-label="Perfecting on X"><svg><use href="#x"></use></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="flinks">
+      <a class="flink" href="https://pump.fun/u/Perfecting" target="_blank" rel="noopener">
+        <svg><use href="#pill"></use></svg> pump.fun/u/Perfecting
+      </a>
+      <a class="flink" href="https://x.com/Perfecting" target="_blank" rel="noopener">
+        <svg><use href="#x"></use></svg> @Perfecting
+      </a>
+    </div>
+    <div id="foot">Balances are whatever I type in &mdash; this is a ledger, not a wallet
+      connection. Payout figures are my own, screenshotted from the pump.fun app on
+      23 Nov 2026. Not financial advice.</div>
+  </footer>
+</div>
+
+<!-- account identity editor -->
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetttl">
+  <div class="sheetbox">
+    <div class="grip"></div>
+    <h2 id="sheetttl">Edit account</h2>
+    <label class="flabel" for="snm">Name</label>
+    <input class="tin" id="snm" maxlength="28" autocomplete="off" placeholder="Account name">
+    <span class="flabel">Picture</span>
+    <div class="phrow">
+      <span class="av" id="sav"></span>
+      <div style="display:flex;flex-direction:column;gap:7px;min-width:0;flex:1">
+        <button class="tool" id="spho"><svg><use href="#cam"></use></svg> Upload a photo</button>
+        <button class="tool" id="sclr" hidden><svg><use href="#dot"></use></svg> Use the icon instead</button>
+      </div>
+    </div>
+    <input type="file" id="sfile" accept="image/png,image/jpeg,image/webp" class="sr">
+    <span class="flabel">Colour</span>
+    <div class="picks" id="scols"></div>
+    <span class="flabel">Icon</span>
+    <div class="picks" id="sglys"></div>
+    <div class="sheetrow">
+      <button class="btn btn-ghost" id="scancel">Cancel</button>
+      <button class="btn btn-main" id="ssave">Save</button>
+    </div>
+    <button class="danger" id="sdel">Remove this account</button>
+  </div>
+</div>
+
+<div id="lb" role="dialog" aria-modal="true" aria-label="Enlarged screenshot"><img alt=""></div>
+<div id="tip" role="status"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ============================================================
+     Perfecting Admin
+
+     State lives in the artifact's `db`, not in the page: five account
+     documents under `accounts/`, and one document per calendar day under
+     `days/<YYYY-MM-DD>` holding that day's cash and coin figure for each
+     account. A day document is the unit of edit, so a day's typing is one
+     write no matter how many fields it touched.
+
+     Nothing is seeded in here. The page renders an empty database as an
+     empty desk with a way to fill it.
+     ============================================================ */
+
+  /* -- account identity colours ------------------------------------
+     [base, tint]. The base values are the palette validated against this
+     surface with the dataviz checker (lightness band, chroma floor,
+     all-pairs CVD separation, normal-vision floor, contrast - all pass).
+     The tint is the same hue lifted for the top of the avatar gradient. */
+  var COLS = [
+    ["#1666aa", "#60b0ff"], ["#885703", "#e19b34"], ["#1ca045", "#67c377"],
+    ["#8a6ee2", "#ad99fb"], ["#b92d7e", "#ec84b7"]
+  ];
+  var GLYPHS = ["mono", "bolt", "cube", "gem", "star", "coin", "clock"];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var MINUS = "−";
+
+  /* -- numbers & dates --------------------------------------------- */
+  function money(n) {
+    return "$" + Number(n || 0).toLocaleString("en-US",
+      { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function signed(n) {
+    return (n < 0 ? MINUS : "+") + money(Math.abs(n));
+  }
+  function compact(n) {
+    var a = Math.abs(n);
+    if (a >= 1000) return "$" + (n / 1000).toFixed(a < 10000 ? 1 : 0) + "k";
+    return "$" + Math.round(n);
+  }
+  /* Blank, a stray $ or a thousands comma all have to be tolerated: this is
+     a field somebody types into once a day on a phone. */
+  function num(v) {
+    if (v === null || v === undefined) return null;
+    var s = String(v).replace(/[^0-9.\-]/g, "");
+    if (!s || s === "-" || s === ".") return null;
+    var n = parseFloat(s);
+    return isFinite(n) ? n : null;
+  }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function key(d) {
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  /* Dates are handled as local calendar days at noon, so adding a day never
+     lands on a DST seam and `key()` never slips to the day before. */
+  function parseKey(k) {
+    var p = k.split("-");
+    return new Date(+p[0], +p[1] - 1, +p[2], 12, 0, 0);
+  }
+  function shiftKey(k, days) {
+    var d = parseKey(k);
+    d.setDate(d.getDate() + days);
+    return key(d);
+  }
+  function todayKey() { return key(new Date()); }
+  function pretty(k, withYear) {
+    var d = parseKey(k), t = todayKey();
+    if (k === t) return "Today";
+    if (k === shiftKey(t, -1)) return "Yesterday";
+    return d.toLocaleDateString("en-GB", {
+      weekday: "short", day: "numeric", month: "short",
+      year: withYear && d.getFullYear() !== new Date().getFullYear()
+        ? "numeric" : undefined
+    });
+  }
+  function shortDate(k) {
+    return parseKey(k).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  }
+
+  /* -- state -------------------------------------------------------- */
+  var S = {
+    db: null, assets: null, write: null, ready: false,
+    accounts: [],          /* [{id, name, color, glyph, photo, order}] */
+    days: {},              /* {"2026-11-27": {usd:{id:n}, coins:{id:n}}} */
+    date: todayKey(),
+    range: 30,
+    period: "week",
+    view: "overview",
+    dl: null,
+    sig: "",               /* account-shape signature, to avoid needless rebuilds */
+    editing: null,         /* account id open in the sheet */
+    draft: null,
+    pendingDay: null, timer: null
+  };
+
+  /* -- day documents ------------------------------------------------ */
+  function dayOf(k) { return S.days[k] || null; }
+  function cellOf(k, id) {
+    var d = dayOf(k);
+    if (!d || !d.bal || !d.bal[id]) return { usd: null, coins: null };
+    var c = d.bal[id];
+    return { usd: num(c.usd), coins: num(c.coins) };
+  }
+  function hasEntry(k) {
+    var d = dayOf(k);
+    if (!d || !d.bal) return false;
+    for (var id in d.bal) {
+      if (!Object.prototype.hasOwnProperty.call(d.bal, id)) continue;
+      var c = d.bal[id];
+      if (num(c.usd) !== null || num(c.coins) !== null) return true;
+    }
+    return false;
+  }
+  function sumOf(k) {
+    var out = { usd: 0, coins: 0, total: 0 };
+    S.accounts.forEach(function (a) {
+      var c = cellOf(k, a.id);
+      out.usd += c.usd || 0;
+      out.coins += c.coins || 0;
+    });
+    out.total = out.usd + out.coins;
+    return out;
+  }
+  /* Every day with something in it, oldest first. Gaps are simply absent:
+     the charts walk recorded days, so a week off doesn't draw a week of
+     flat line that never happened. */
+  function recorded() {
+    return Object.keys(S.days).filter(hasEntry).sort();
+  }
+  function lastRecordedUpTo(k) {
+    var r = recorded(), out = null;
+    for (var i = 0; i < r.length; i++) if (r[i] <= k) out = r[i];
+    return out;
+  }
+  function prevRecorded(k) {
+    var r = recorded(), out = null;
+    for (var i = 0; i < r.length; i++) if (r[i] < k) out = r[i];
+    return out;
+  }
+  function noteOf(k) {
+    var d = dayOf(k);
+    return d && typeof d.note === "string" ? d.note : "";
+  }
+  /* a day worth listing: balances, a payout, or just a line about it */
+  function hasAnything(k) {
+    return hasEntry(k) || rewardsOf(k) !== null || !!noteOf(k);
+  }
+  function rewardsOf(k) {
+    var d = dayOf(k);
+    if (!d) return null;
+    return num(d.rewards);
+  }
+  /* A day's profit is measured against the last day actually recorded, not
+     against the calendar day before, so a weekend off doesn't read as a
+     flat day followed by a huge one. */
+  function profitFor(k) {
+    if (!hasEntry(k)) return null;
+    var p = prevRecorded(k);
+    if (p === null) return null;
+    return sumOf(k).total - sumOf(p).total;
+  }
+  function accountProfitFor(k, id) {
+    if (!hasEntry(k)) return null;
+    var p = prevRecorded(k);
+    if (p === null) return null;
+    var a = cellOf(k, id), b = cellOf(p, id);
+    return ((a.usd || 0) + (a.coins || 0)) - ((b.usd || 0) + (b.coins || 0));
+  }
+
+  /* weeks run Monday to Sunday */
+  function startOfWeek(k) {
+    var d = parseKey(k);
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return key(d);
+  }
+  function weekKeys(k) {
+    var a = startOfWeek(k), out = [];
+    for (var i = 0; i < 7; i++) out.push(shiftKey(a, i));
+    return out;
+  }
+  /* leading nulls pad the grid out to the first Monday */
+  function monthKeys(k) {
+    var d = parseKey(k), y = d.getFullYear(), m = d.getMonth();
+    var first = new Date(y, m, 1, 12), last = new Date(y, m + 1, 0, 12);
+    var out = [], i;
+    for (i = 0; i < (first.getDay() + 6) % 7; i++) out.push(null);
+    for (i = 1; i <= last.getDate(); i++) out.push(key(new Date(y, m, i, 12)));
+    return out;
+  }
+  function shiftMonth(k, n) {
+    var d = parseKey(k), day = d.getDate();
+    var t = new Date(d.getFullYear(), d.getMonth() + n, 1, 12);
+    var lastDay = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+    t.setDate(Math.min(day, lastDay));
+    return key(t);
+  }
+  function periodKeys() {
+    return S.period === "month" ? monthKeys(S.date) : weekKeys(S.date);
+  }
+  function tiny(n) {
+    var a = Math.abs(n), sgn = n < 0 ? MINUS : "+";
+    if (a >= 1000) return sgn + (a / 1000).toFixed(1) + "k";
+    return sgn + Math.round(a);
+  }
+
+  /* Everything the week strip, the month grid and the insight tiles read
+     comes out of here, so the three can never disagree. */
+  function periodStats(keys) {
+    var ks = keys.filter(Boolean);
+    var st = {
+      profit: 0, rewards: 0, rewDays: 0, green: 0, red: 0, scored: 0,
+      logged: 0, best: null, worst: null, streak: 0, maxAbs: 0, top: null
+    };
+    var run = 0;
+    ks.forEach(function (k) {
+      if (hasEntry(k)) st.logged++;
+      var r = rewardsOf(k);
+      if (r !== null) { st.rewards += r; if (r > 0) st.rewDays++; }
+      var pr = profitFor(k);
+      if (pr === null) { run = 0; return; }
+      st.scored++;
+      st.profit += pr;
+      st.maxAbs = Math.max(st.maxAbs, Math.abs(pr));
+      if (pr > 0) { st.green++; run++; st.streak = Math.max(st.streak, run); }
+      else { if (pr < 0) st.red++; run = 0; }
+      if (!st.best || pr > st.best.v) st.best = { k: k, v: pr };
+      if (!st.worst || pr < st.worst.v) st.worst = { k: k, v: pr };
+    });
+    st.avg = st.scored ? st.profit / st.scored : 0;
+    S.accounts.forEach(function (a) {
+      var g = 0, any = false;
+      ks.forEach(function (k) {
+        var v = accountProfitFor(k, a.id);
+        if (v !== null) { g += v; any = true; }
+      });
+      if (any && (!st.top || g > st.top.gain)) st.top = { name: a.name, gain: g };
+    });
+    return st;
+  }
+
+  function series() {
+    var r = recorded();
+    if (S.range > 0) r = r.slice(-S.range);
+    var rows = r.map(function (k) {
+      var s = sumOf(k);
+      return { k: k, total: s.total, usd: s.usd, coins: s.coins };
+    });
+    rows.forEach(function (row, i) {
+      var p = prevRecorded(row.k);
+      row.profit = p === null ? null : row.total - sumOf(p).total;
+    });
+    return rows;
+  }
+
+  /* -- persistence -------------------------------------------------- */
+  function setSync(state, label) {
+    var el = $("sync");
+    el.dataset.s = state;
+    $("syncl").textContent = label;
+  }
+  function readOnly(why) {
+    S.write = false;
+    document.querySelectorAll(".f input").forEach(function (i) { i.disabled = true; });
+    $("notein").disabled = true;
+    ["carry", "addacct"].forEach(function (id) { $(id).disabled = true; });
+    $("deskhint").textContent = why;
+    S.sig = "";
+    if (S.ready) renderAccounts();
+  }
+
+  /* All of a day's figures go up as one document, so a burst of typing
+     settles into a single write. */
+  function queueDay(k) {
+    S.pendingDay = k;
+    if (S.timer) clearTimeout(S.timer);
+    S.timer = setTimeout(flushDay, 550);
+  }
+  function flushDay() {
+    S.timer = null;
+    var k = S.pendingDay;
+    S.pendingDay = null;
+    if (!k || !S.db) return;
+    var d = dayOf(k) || { date: k, bal: {} };
+    setSync("saving", "Saving");
+    var body = { date: k, bal: d.bal || {} };
+    if (typeof d.rewards === "number") body.rewards = d.rewards;
+    if (typeof d.note === "string" && d.note) body.note = d.note;
+    S.db.doc("days/" + k).set(body).then(function () {
+      setSync("ok", "Saved");
+    }, function (err) {
+      if (err && err.code === "invalid_argument" && S.write !== true) {
+        readOnly("The balance ledger here is private to the owner. The rewards playbook is linked at the foot of the page.");
+        setSync("off", "View only");
+      } else {
+        setSync("err", "Not saved");
+      }
+    });
+  }
+  function writeAccount(a) {
+    if (!S.db) return;
+    setSync("saving", "Saving");
+    S.db.doc("accounts/" + a.id).set({
+      name: a.name, color: a.color, glyph: a.glyph, photo: a.photo || "", order: a.order
+    }).then(function () { setSync("ok", "Saved"); },
+      function () { setSync("err", "Not saved"); });
+  }
+
+  /* -- avatars ------------------------------------------------------ */
+  function mono(name) {
+    var parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return "?";
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+  /* Built node by node rather than from a string: the name is the user's own
+     text and it is never allowed to become markup. */
+  function paintAvatar(el, a) {
+    var c = COLS[a.color % COLS.length];
+    el.style.setProperty("--c1", c[0]);
+    el.style.setProperty("--c2", c[1]);
+    el.textContent = "";
+    if (a.photo) {
+      var img = document.createElement("img");
+      img.src = "/_blob/" + a.photo;
+      img.alt = "";
+      el.appendChild(img);
+      return;
+    }
+    if (a.glyph && a.glyph !== "mono" && GLYPHS.indexOf(a.glyph) > -1) {
+      var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      var use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+      use.setAttribute("href", "#" + a.glyph);
+      svg.appendChild(use);
+      el.appendChild(svg);
+      return;
+    }
+    el.textContent = mono(a.name);
+  }
+
+  /* ================= rendering ================= */
+
+  function renderHero() {
+    var shown = S.date, note = "";
+    if (!hasEntry(S.date)) {
+      var last = lastRecordedUpTo(S.date);
+      if (last) { shown = last; note = "last recorded " + shortDate(last); }
+      else { shown = null; }
+    }
+    var s = shown ? sumOf(shown) : { usd: 0, coins: 0, total: 0 };
+    $("herolabel").textContent = S.accounts.length
+      ? "Total across " + S.accounts.length + " account" + (S.accounts.length === 1 ? "" : "s")
+      : "Total";
+    $("herototal").textContent = money(s.total);
+    $("kusd").textContent = money(s.usd);
+    $("kcoin").textContent = money(s.coins);
+
+    var bar = $("sbar"), u = bar.children[0], c = bar.children[1];
+    var t = s.usd + s.coins;
+    u.style.flex = t > 0 ? String(s.usd) : "1";
+    c.style.flex = t > 0 ? String(s.coins) : "1";
+    u.style.minWidth = s.usd > 0 ? "4px" : "0";
+    c.style.minWidth = s.coins > 0 ? "4px" : "0";
+    bar.style.opacity = t > 0 ? "1" : ".3";
+    bar.setAttribute("aria-label",
+      t > 0 ? "Split: " + money(s.usd) + " cash, " + money(s.coins) + " in coins"
+            : "Nothing recorded");
+
+    var d = $("herodelta"), vs = $("herovs"), p = shown ? prevRecorded(shown) : null;
+    var use = d.querySelector("use"), span = d.querySelector("span");
+    if (!shown) {
+      d.className = "delta flat"; use.setAttribute("href", "#dot");
+      span.textContent = "no entries yet";
+      vs.textContent = "type a balance below to start";
+    } else if (p === null) {
+      d.className = "delta flat"; use.setAttribute("href", "#dot");
+      span.textContent = "first day";
+      vs.textContent = note || "nothing earlier to compare";
+    } else {
+      var diff = s.total - sumOf(p).total;
+      var base = sumOf(p).total;
+      var pct = base > 0 ? (diff / base) * 100 : null;
+      d.className = "delta " + (diff > 0 ? "" : diff < 0 ? "dn" : "flat");
+      use.setAttribute("href", diff > 0 ? "#up" : diff < 0 ? "#down" : "#dot");
+      span.textContent = signed(diff) + (pct === null ? "" :
+        "  \u00b7  " + (diff < 0 ? MINUS : "+") + Math.abs(pct).toFixed(1) + "%");
+      vs.textContent = "vs " + shortDate(p) + (note ? " · " + note : "");
+    }
+  }
+
+  /* ---- charts ----
+     Two stacked plots on one shared x band: total balance as a single line
+     over an area, and the day's profit as a diverging bar (green up, red
+     down, grey zero) around its own zero line. One measure per plot and one
+     y-axis each - never two scales in one frame. */
+  var HOV = -1;
+
+  function geom(svg, h) {
+    var w = Math.max(240, Math.round(svg.getBoundingClientRect().width || 300));
+    svg.setAttribute("width", w);
+    svg.setAttribute("height", h);
+    svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+    return w;
+  }
+
+  function renderCharts() {
+    if ($("pane-growth").hidden) return;   /* a hidden svg measures zero wide */
+    var rows = series();
+    var eq = $("eq"), pl = $("pl");
+    var W = geom(eq, 168), H = 168, PL_H = 78;
+    geom(pl, PL_H);
+
+    $("cspan").textContent = rows.length
+      ? rows.length + " day" + (rows.length === 1 ? "" : "s") + " recorded" : "";
+
+    if (!rows.length) {
+      eq.innerHTML = '<text x="' + (W / 2) + '" y="86" class="axt" text-anchor="middle">' +
+        'Nothing recorded yet</text>';
+      pl.innerHTML = "";
+      $("cnote").textContent = "The chart fills in as you log each day.";
+      $("ledrows").textContent = "";
+      return;
+    }
+
+    var padL = 46, padR = 12, padT = 14, padB = 20;
+    var n = rows.length;
+    var band = (W - padL - padR) / n;
+    var xc = function (i) { return padL + band * (i + 0.5); };
+
+    /* y domain: padded below the minimum rather than pinned to zero, so a
+       steady account still shows its shape. The axis labels carry the real
+       values, and the profit plot below gives the exact change. */
+    var vals = rows.map(function (r) { return r.total; });
+    var hi = Math.max.apply(null, vals), lo = Math.min.apply(null, vals);
+    if (hi === lo) { hi = hi || 1; lo = 0; }
+    else { lo = Math.max(0, lo - (hi - lo) * 0.45); hi = hi + (hi - lo) * 0.12; }
+    var y = function (v) {
+      return padT + (H - padT - padB) * (1 - (v - lo) / (hi - lo));
+    };
+
+    var s = [], i;
+    for (i = 0; i <= 2; i++) {
+      var gv = lo + (hi - lo) * (i / 2), gy = y(gv);
+      s.push('<line class="gl" x1="' + padL + '" y1="' + gy.toFixed(1) +
+        '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '"/>');
+      s.push('<text class="axt" x="' + (padL - 8) + '" y="' + (gy + 3.5).toFixed(1) +
+        '" text-anchor="end">' + compact(gv) + "</text>");
+    }
+    var d = "", area = "";
+    rows.forEach(function (r, j) {
+      d += (j ? "L" : "M") + xc(j).toFixed(1) + " " + y(r.total).toFixed(1) + " ";
+    });
+    area = "M" + xc(0).toFixed(1) + " " + (H - padB) + " " +
+      d.replace(/^M/, "L") + "L" + xc(n - 1).toFixed(1) + " " + (H - padB) + " Z";
+    s.push('<defs><linearGradient id="eqg" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#5bd98a" stop-opacity=".26"/>' +
+      '<stop offset="1" stop-color="#5bd98a" stop-opacity="0"/></linearGradient></defs>');
+    s.push('<path d="' + area + '" fill="url(#eqg)"/>');
+    s.push('<path class="eline" d="' + d.trim() + '"/>');
+    s.push('<circle class="ehead" cx="' + xc(n - 1).toFixed(1) + '" cy="' +
+      y(rows[n - 1].total).toFixed(1) + '" r="4.5"/>');
+    /* one direct label, on the latest point */
+    var lx = xc(n - 1), anchor = lx > W - 70 ? "end" : "middle";
+    s.push('<text class="clab" x="' + (anchor === "end" ? W - padR : lx).toFixed(1) +
+      '" y="' + Math.max(12, y(rows[n - 1].total) - 12).toFixed(1) +
+      '" text-anchor="' + anchor + '">' + compact(rows[n - 1].total) + "</text>");
+    /* x labels: ends only, so they never collide */
+    s.push('<text class="axt" x="' + xc(0).toFixed(1) + '" y="' + (H - 5) +
+      '" text-anchor="middle">' + shortDate(rows[0].k) + "</text>");
+    if (n > 1) s.push('<text class="axt" x="' + xc(n - 1).toFixed(1) + '" y="' + (H - 5) +
+      '" text-anchor="middle">' + shortDate(rows[n - 1].k) + "</text>");
+    if (HOV > -1 && HOV < n) {
+      s.push('<line class="cross" x1="' + xc(HOV).toFixed(1) + '" y1="' + padT +
+        '" x2="' + xc(HOV).toFixed(1) + '" y2="' + (H - padB) + '"/>');
+      s.push('<circle class="ehead" cx="' + xc(HOV).toFixed(1) + '" cy="' +
+        y(rows[HOV].total).toFixed(1) + '" r="5"/>');
+    }
+    s.push('<rect class="hit" id="eqhit" x="' + padL + '" y="0" width="' +
+      (W - padL - padR) + '" height="' + H + '"/>');
+    eq.innerHTML = s.join("");
+
+    /* -- profit per day -- */
+    var ps = rows.map(function (r) { return r.profit === null ? 0 : r.profit; });
+    var hiP = Math.max(0, Math.max.apply(null, ps));
+    var loP = Math.min(0, Math.min.apply(null, ps));
+    if (hiP === loP) { hiP = 1; loP = -1; }
+    var pTop = 8, pBot = PL_H - 16;
+    var py = function (v) { return pBot - ((v - loP) / (hiP - loP)) * (pBot - pTop); };
+    var zy = py(0);
+    var q = [];
+    q.push('<line class="zero" x1="' + padL + '" y1="' + zy.toFixed(1) +
+      '" x2="' + (W - padR) + '" y2="' + zy.toFixed(1) + '"/>');
+    q.push('<text class="axt" x="' + (padL - 8) + '" y="' + (zy + 3.5).toFixed(1) +
+      '" text-anchor="end">0</text>');
+    var bw = Math.max(3, Math.min(band - 3, 20)), r4 = Math.min(4, bw / 2);
+    rows.forEach(function (row, j) {
+      var v = row.profit === null ? 0 : row.profit;
+      if (!v) {
+        q.push('<rect x="' + (xc(j) - bw / 2).toFixed(1) + '" y="' + (zy - 1).toFixed(1) +
+          '" width="' + bw.toFixed(1) + '" height="2" rx="1" fill="#6f7a76"/>');
+        return;
+      }
+      var top = v > 0 ? py(v) : zy, h2 = Math.max(2.5, Math.abs(py(v) - zy));
+      var x0 = xc(j) - bw / 2, x1 = xc(j) + bw / 2, cls = v > 0 ? "plus" : "minus";
+      /* rounded away from the baseline, square against it */
+      var path = v > 0
+        ? "M" + x0.toFixed(1) + " " + (top + h2).toFixed(1) +
+          "V" + (top + r4).toFixed(1) + "q0 " + (-r4) + " " + r4 + " " + (-r4) +
+          "h" + (bw - 2 * r4).toFixed(1) + "q" + r4 + " 0 " + r4 + " " + r4 +
+          "V" + (top + h2).toFixed(1) + "Z"
+        : "M" + x0.toFixed(1) + " " + zy.toFixed(1) +
+          "V" + (zy + h2 - r4).toFixed(1) + "q0 " + r4 + " " + r4 + " " + r4 +
+          "h" + (bw - 2 * r4).toFixed(1) + "q" + r4 + " 0 " + r4 + " " + (-r4) +
+          "V" + zy.toFixed(1) + "Z";
+      q.push('<path class="' + cls + '" d="' + path + '"/>');
+    });
+    if (HOV > -1 && HOV < n) {
+      q.push('<line class="cross" x1="' + xc(HOV).toFixed(1) + '" y1="4" x2="' +
+        xc(HOV).toFixed(1) + '" y2="' + (PL_H - 14) + '"/>');
+    }
+    q.push('<rect class="hit" id="plhit" x="' + padL + '" y="0" width="' +
+      (W - padL - padR) + '" height="' + PL_H + '"/>');
+    pl.innerHTML = q.join("");
+
+    var wins = rows.filter(function (r) { return r.profit > 0; }).length;
+    var scored = rows.filter(function (r) { return r.profit !== null; }).length;
+    var span = rows[n - 1].total - rows[0].total;
+    $("cnote").innerHTML = "";
+    var note = document.createElement("span");
+    note.textContent = (S.range ? "Last " + n + " recorded day" + (n === 1 ? "" : "s") : n + " day" + (n === 1 ? "" : "s")) +
+      ": " + (span >= 0 ? "up " : "down ") + money(Math.abs(span)) +
+      (scored ? " · " + wins + " of " + scored + " days green" : "");
+    $("cnote").appendChild(note);
+
+    /* table view - the non-visual reading of both plots */
+    var tb = $("ledrows");
+    tb.textContent = "";
+    rows.slice().reverse().forEach(function (r) {
+      var tr = document.createElement("tr");
+      var th = document.createElement("th");
+      th.scope = "row";
+      th.textContent = pretty(r.k, false);
+      var t1 = document.createElement("td");
+      t1.textContent = money(r.total);
+      var t2 = document.createElement("td");
+      t2.textContent = r.profit === null ? "—" : signed(r.profit);
+      t2.className = r.profit > 0 ? "up" : r.profit < 0 ? "dn" : "";
+      var t3 = document.createElement("td");
+      var rw = rewardsOf(r.k);
+      t3.textContent = rw === null ? "—" : money(rw);
+      tr.appendChild(th); tr.appendChild(t1); tr.appendChild(t2); tr.appendChild(t3);
+      tb.appendChild(tr);
+    });
+  }
+
+  /* hover: one index drives the crosshair in both plots and the tooltip */
+  function hoverFrom(ev, svg) {
+    var rows = series();
+    if (!rows.length) return;
+    var box = svg.getBoundingClientRect();
+    var W = box.width, padL = 46, padR = 12;
+    var band = (W - padL - padR) / rows.length;
+    var i = Math.floor((ev.clientX - box.left - padL) / band);
+    i = Math.max(0, Math.min(rows.length - 1, i));
+    if (i !== HOV) { HOV = i; renderCharts(); }
+    var r = rows[i], tip = $("tip");
+    tip.textContent = "";
+    var l1 = document.createElement("div");
+    l1.textContent = pretty(r.k, true);
+    var b = document.createElement("b");
+    b.textContent = money(r.total);
+    var l3 = document.createElement("em");
+    if (r.profit === null) { l3.textContent = "first recorded day"; }
+    else {
+      l3.textContent = signed(r.profit) + " on the day";
+      l3.className = r.profit > 0 ? "up" : r.profit < 0 ? "dn" : "";
+    }
+    tip.appendChild(l1); tip.appendChild(b); tip.appendChild(l3);
+    tip.classList.add("on");
+    var tw = tip.offsetWidth;
+    tip.style.left = Math.max(8, Math.min(window.innerWidth - tw - 8,
+      ev.clientX - tw / 2)) + "px";
+    tip.style.top = Math.max(8, box.top - tip.offsetHeight - 10) + "px";
+  }
+  function hoverOff() {
+    HOV = -1;
+    $("tip").classList.remove("on");
+    renderCharts();
+  }
+  ["eq", "pl"].forEach(function (id) {
+    var el = $(id);
+    el.addEventListener("pointermove", function (e) { hoverFrom(e, el); });
+    el.addEventListener("pointerdown", function (e) { hoverFrom(e, el); });
+    el.addEventListener("pointerleave", hoverOff);
+  });
+
+  /* ---- accounts ---- */
+  function accountSig() {
+    return S.accounts.map(function (a) {
+      return a.id + ":" + a.name + ":" + a.color + ":" + a.glyph + ":" + (a.photo || "");
+    }).join("|");
+  }
+
+  function buildAccounts() {
+    var host = $("accts");
+    host.textContent = "";
+    if (!S.accounts.length) {
+      var e = document.createElement("div");
+      e.className = "empty";
+      var h = document.createElement("h3");
+      h.textContent = "No accounts yet";
+      var p = document.createElement("p");
+      e.appendChild(h); e.appendChild(p);
+      if (S.write === false) {
+        h.textContent = "Nothing to show";
+        p.textContent = "The balances on this page are the owner's and aren't shared. "
+          + "The rewards playbook is linked at the foot of the page.";
+        host.appendChild(e);
+        return;
+      }
+      p.textContent = "Add one for each account you trade from. You can rename them, "
+        + "give each a colour or a photo, and log cash and coins separately every day.";
+      var b = document.createElement("button");
+      b.className = "btn btn-main";
+      b.id = "seed5";
+      b.textContent = "Set up five accounts";
+      e.appendChild(b);
+      host.appendChild(e);
+      b.addEventListener("click", function () { seed(5); });
+      return;
+    }
+    S.accounts.forEach(function (a) {
+      var card = document.createElement("div");
+      card.className = "card acct";
+      card.dataset.id = a.id;
+
+      var row = document.createElement("div");
+      row.className = "arow";
+      var who = document.createElement("button");
+      who.className = "who2";
+      who.type = "button";
+      who.setAttribute("aria-label", "Edit " + a.name);
+      var av = document.createElement("span");
+      av.className = "av";
+      paintAvatar(av, a);
+      var nm = document.createElement("span");
+      nm.className = "aname";
+      var n1 = document.createElement("span");
+      n1.className = "n";
+      n1.textContent = a.name;
+      var n2 = document.createElement("span");
+      n2.className = "s";
+      n2.textContent = "tap to rename";
+      nm.appendChild(n1); nm.appendChild(n2);
+      var tot = document.createElement("span");
+      tot.className = "atot";
+      var t1 = document.createElement("span");
+      t1.className = "t money";
+      var t2 = document.createElement("span");
+      t2.className = "adelta";
+      tot.appendChild(t1); tot.appendChild(t2);
+      who.appendChild(av); who.appendChild(nm); who.appendChild(tot);
+      row.appendChild(who);
+      card.appendChild(row);
+      who.addEventListener("click", function () { openSheet(a.id); });
+
+      var spark = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      spark.setAttribute("class", "spark");
+      spark.setAttribute("viewBox", "0 0 100 26");
+      spark.setAttribute("preserveAspectRatio", "none");
+      spark.setAttribute("aria-hidden", "true");
+      spark.style.setProperty("--c2", COLS[a.color % COLS.length][1]);
+      card.appendChild(spark);
+
+      var fields = document.createElement("div");
+      fields.className = "fields";
+      [["usd", "USD cash"], ["coins", "In coins $"]].forEach(function (f) {
+        var wrap = document.createElement("label");
+        wrap.className = "f" + (f[0] === "coins" ? " coin" : "");
+        var lab = document.createElement("span");
+        lab.textContent = f[1];
+        var inp = document.createElement("input");
+        inp.type = "text";
+        inp.inputMode = "decimal";
+        inp.autocomplete = "off";
+        inp.dataset.field = f[0];
+        inp.dataset.id = a.id;
+        inp.placeholder = "0.00";
+        if (S.write === false) inp.disabled = true;
+        wrap.appendChild(lab); wrap.appendChild(inp);
+        fields.appendChild(wrap);
+      });
+      card.appendChild(fields);
+      host.appendChild(card);
+    });
+  }
+
+  function paintAccounts() {
+    $("acount").textContent = S.accounts.length
+      ? S.accounts.length + " account" + (S.accounts.length === 1 ? "" : "s") : "";
+    var prevK = prevRecorded(hasEntry(S.date) ? S.date : (lastRecordedUpTo(S.date) || S.date));
+    var rec = recorded();
+
+    S.accounts.forEach(function (a) {
+      var card = $("accts").querySelector('[data-id="' + a.id + '"]');
+      if (!card) return;
+      var c = cellOf(S.date, a.id);
+      var t = (c.usd || 0) + (c.coins || 0);
+      card.querySelector(".atot .t").textContent = money(t);
+
+      var dl = card.querySelector(".adelta");
+      dl.textContent = "";
+      if (prevK && prevK !== S.date) {
+        var pc = cellOf(prevK, a.id), pt = (pc.usd || 0) + (pc.coins || 0);
+        var diff = t - pt;
+        dl.className = "adelta " + (diff > 0 ? "" : diff < 0 ? "dn" : "flat");
+        var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        var use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+        use.setAttribute("href", diff > 0 ? "#up" : diff < 0 ? "#down" : "#dot");
+        svg.appendChild(use);
+        dl.appendChild(svg);
+        dl.appendChild(document.createTextNode(signed(diff)));
+      } else {
+        dl.className = "adelta flat";
+        dl.textContent = hasEntry(S.date) ? "first day" : "nothing logged";
+      }
+
+      /* sparkline: this account's own history, drawn small rather than as a
+         sixth line on the main chart */
+      var hist = rec.slice(-14).map(function (k) {
+        var cc = cellOf(k, a.id);
+        return (cc.usd || 0) + (cc.coins || 0);
+      });
+      var spark = card.querySelector(".spark");
+      spark.innerHTML = "";
+      if (hist.length > 1) {
+        var hiH = Math.max.apply(null, hist), loH = Math.min.apply(null, hist);
+        if (hiH === loH) { hiH = hiH + 1; loH = loH - 1; }
+        var dd = hist.map(function (v, i) {
+          var x = (i / (hist.length - 1)) * 100;
+          var yy = 23 - ((v - loH) / (hiH - loH)) * 20;
+          return (i ? "L" : "M") + x.toFixed(2) + " " + yy.toFixed(2);
+        }).join(" ");
+        var p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        p.setAttribute("d", dd);
+        p.setAttribute("vector-effect", "non-scaling-stroke");
+        spark.appendChild(p);
+      }
+
+      /* Never overwrite the field somebody is typing in. */
+      card.querySelectorAll(".f input").forEach(function (inp) {
+        if (inp === document.activeElement) return;
+        var v = c[inp.dataset.field];
+        inp.value = v === null ? "" : String(v);
+        var ph = prevK ? cellOf(prevK, a.id)[inp.dataset.field] : null;
+        inp.placeholder = (v === null && ph !== null) ? String(ph) : "0.00";
+      });
+    });
+  }
+
+  function renderAccounts() {
+    var sig = accountSig();
+    if (sig !== S.sig) { S.sig = sig; buildAccounts(); }
+    paintAccounts();
+  }
+
+  /* ---- callout rewards ---- */
+  function sumRewards(keys) {
+    return keys.reduce(function (t, k) {
+      var r = k ? rewardsOf(k) : null;
+      return t + (r || 0);
+    }, 0);
+  }
+  function renderRewards() {
+    var inp = $("rewin");
+    if (S.write === false) inp.disabled = true;
+    if (inp !== document.activeElement) {
+      var v = rewardsOf(S.date);
+      inp.value = v === null ? "" : String(v);
+    }
+    $("rweek").textContent = money(sumRewards(weekKeys(S.date)));
+    $("rmonth").textContent = money(sumRewards(monthKeys(S.date)));
+    $("rall").textContent = money(sumRewards(Object.keys(S.days)));
+  }
+
+  /* ---- week strip and month grid ----
+     Both read the same day colouring: green above, red below, the tint's
+     strength set by the day's size against the biggest day in view, and
+     the day number always legible so the colour is never the only thing
+     carrying the reading. */
+  function dayClass(pr, maxAbs) {
+    if (pr === null || pr === 0) return { cls: "", a: 0 };
+    return {
+      cls: pr > 0 ? "up" : "dn2",
+      a: (0.14 + 0.5 * (maxAbs ? Math.abs(pr) / maxAbs : 1)).toFixed(3)
+    };
+  }
+  function describe(k, pr, rw) {
+    var out = pretty(k, true);
+    out += hasEntry(k) ? ", " + money(sumOf(k).total) : ", nothing logged";
+    if (pr !== null) out += ", " + signed(pr) + " on the day";
+    if (rw) out += ", rewards " + money(rw);
+    return out;
+  }
+  function rangeLabel(a, b) {
+    var da = parseKey(a), db = parseKey(b);
+    var sameMonth = da.getMonth() === db.getMonth();
+    var left = da.toLocaleDateString("en-GB",
+      sameMonth ? { day: "numeric" } : { day: "numeric", month: "short" });
+    var right = db.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    return left + " \u2013 " + right +
+      (da.getFullYear() === new Date().getFullYear() ? "" : " " + da.getFullYear());
+  }
+
+  function summaryLine(st, isMonth) {
+    var word = isMonth ? "month" : "week";
+    return st.scored
+      ? (st.profit >= 0 ? "Up " : "Down ") + money(Math.abs(st.profit)) + " this " + word +
+        " \u00b7 " + st.green + " green, " + st.red + " red" +
+        (st.rewards ? " \u00b7 " + money(st.rewards) + " in rewards" : "")
+      : "Nothing logged this " + word + " yet.";
+  }
+
+  function buildWeekStrip(host, anchor) {
+    var keys = weekKeys(anchor), st = periodStats(keys), t = todayKey();
+    host.textContent = "";
+    keys.forEach(function (k) {
+      var pr = profitFor(k), rw = rewardsOf(k), d = dayClass(pr, st.maxAbs);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "wd " + d.cls + (k === S.date ? " sel" : "") + (k > t ? " fut" : "");
+      if (d.a) b.style.setProperty("--a", d.a);
+      b.dataset.k = k;
+      b.disabled = k > t;
+      b.setAttribute("aria-label", describe(k, pr, rw));
+      var w = document.createElement("span");
+      w.className = "dw";
+      w.textContent = parseKey(k)
+        .toLocaleDateString("en-GB", { weekday: "short" }).slice(0, 2);
+      var n = document.createElement("span");
+      n.className = "dn";
+      n.textContent = String(parseKey(k).getDate());
+      var v = document.createElement("span");
+      v.className = "dv";
+      v.textContent = pr === null ? "\u00b7" : tiny(pr);
+      b.appendChild(w); b.appendChild(n); b.appendChild(v);
+      if (rw) {
+        var dot = document.createElement("i");
+        dot.className = "paid";
+        b.appendChild(dot);
+      }
+      host.appendChild(b);
+    });
+    return { keys: keys, st: st };
+  }
+
+  function buildMonthGrid(host, anchor) {
+    var keys = monthKeys(anchor), st = periodStats(keys), t = todayKey();
+    var head = $("calhead");
+    if (!head.children.length) {
+      ["M", "T", "W", "T", "F", "S", "S"].forEach(function (d) {
+        var sp = document.createElement("span");
+        sp.textContent = d;
+        head.appendChild(sp);
+      });
+    }
+    host.textContent = "";
+    keys.forEach(function (k) {
+      if (!k) {
+        var pad = document.createElement("span");
+        pad.className = "cday pad";
+        host.appendChild(pad);
+        return;
+      }
+      var pr = profitFor(k), rw = rewardsOf(k), d = dayClass(pr, st.maxAbs);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "cday " + d.cls + (k === S.date ? " sel" : "") + (k > t ? " fut" : "");
+      if (d.a) b.style.setProperty("--a", d.a);
+      b.dataset.k = k;
+      b.disabled = k > t;
+      b.textContent = String(parseKey(k).getDate());
+      b.setAttribute("aria-label", describe(k, pr, rw));
+      if (rw) {
+        var dot = document.createElement("i");
+        dot.className = "paid";
+        b.appendChild(dot);
+      }
+      host.appendChild(b);
+    });
+    return { keys: keys, st: st };
+  }
+
+  function renderOverview() {
+    var r = buildWeekStrip($("ovweek"), S.date);
+    $("ovrange").textContent = rangeLabel(r.keys[0], r.keys[6]);
+    $("ovsum").textContent = summaryLine(r.st, false);
+    renderInsights(r.st, false, $("ins"));
+  }
+
+  function renderCalendar() {
+    var isMonth = S.period === "month", t = todayKey();
+    var sel = parseKey(S.date), now = parseKey(t), r;
+    $("phead").textContent = isMonth ? "The month" : "The week";
+    $("weekwrap").hidden = isMonth;
+    $("monthwrap").hidden = !isMonth;
+    if (isMonth) {
+      r = buildMonthGrid($("calgrid"), S.date);
+      $("plabel").textContent = sel.toLocaleDateString("en-GB",
+        { month: "long", year: "numeric" });
+      $("pnext").disabled = sel.getFullYear() === now.getFullYear() &&
+        sel.getMonth() === now.getMonth();
+    } else {
+      r = buildWeekStrip($("week"), S.date);
+      $("plabel").textContent = rangeLabel(r.keys[0], r.keys[6]);
+      $("pnext").disabled = startOfWeek(S.date) === startOfWeek(t);
+    }
+    $("psum").textContent = summaryLine(r.st, isMonth);
+  }
+
+  function tile(icon, label, value, cls, sub) {
+    var c = document.createElement("div");
+    c.className = "card tile";
+    var k = document.createElement("span");
+    k.className = "k";
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    var use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", icon);
+    svg.appendChild(use);
+    k.appendChild(svg);
+    k.appendChild(document.createTextNode(label));
+    var v = document.createElement("span");
+    v.className = "v" + (cls ? " " + cls : "");
+    v.textContent = value;
+    var sb = document.createElement("span");
+    sb.className = "s";
+    sb.textContent = sub;
+    c.appendChild(k); c.appendChild(v); c.appendChild(sb);
+    return c;
+  }
+
+  function renderInsights(st, isMonth, host) {
+    host.textContent = "";
+    var word = isMonth ? "month" : "week";
+    if (!st.scored && !st.rewards) {
+      var e = document.createElement("div");
+      e.className = "empty";
+      e.style.gridColumn = "1/-1";
+      var h = document.createElement("h3");
+      h.textContent = "Nothing to read yet";
+      var p = document.createElement("p");
+      p.textContent = "Log two days and this fills in: profit, rewards, "
+        + "green against red, your best and worst day, and which account is pulling.";
+      e.appendChild(h); e.appendChild(p);
+      host.appendChild(e);
+      return;
+    }
+
+    host.appendChild(tile(
+      st.profit >= 0 ? "#up" : "#down", "Profit",
+      signed(st.profit), st.profit > 0 ? "up" : st.profit < 0 ? "dn" : "",
+      st.scored ? signed(st.avg) + " a day over " + st.scored + " day" +
+        (st.scored === 1 ? "" : "s") : "no days scored yet"));
+
+    host.appendChild(tile(
+      "#pill", "Callout rewards", money(st.rewards), st.rewards ? "up" : "",
+      st.rewDays
+        ? st.rewDays + " day" + (st.rewDays === 1 ? "" : "s") + " paid" +
+          (st.profit > 0
+            ? " \u00b7 " + Math.round((st.rewards / st.profit) * 100) + "% of the profit"
+            : "")
+        : "nothing logged this " + word));
+
+    host.appendChild(tile(
+      "#check", "Green days", st.green + " of " + st.scored,
+      st.green >= st.red ? "up" : "dn",
+      st.streak > 1 ? "best run " + st.streak + " in a row"
+                    : st.red + " red day" + (st.red === 1 ? "" : "s")));
+
+    host.appendChild(tile(
+      "#star", "Best day", st.best ? signed(st.best.v) : "\u2014",
+      st.best && st.best.v > 0 ? "up" : "",
+      st.best ? pretty(st.best.k, false) : "nothing scored yet"));
+
+    host.appendChild(tile(
+      "#down", "Worst day", st.worst ? signed(st.worst.v) : "\u2014",
+      st.worst && st.worst.v < 0 ? "dn" : "",
+      st.worst ? pretty(st.worst.k, false) : "nothing scored yet"));
+
+    host.appendChild(tile(
+      "#bolt", "Top account", st.top ? st.top.name : "\u2014",
+      "", st.top ? signed(st.top.gain) + " this " + word
+                 : "log a second day to compare"));
+  }
+
+  /* ---- accounts, side by side ---- */
+  function compareRows() {
+    var wk = weekKeys(S.date);
+    return S.accounts.map(function (a) {
+      var c = cellOf(S.date, a.id);
+      var week = 0, any = false;
+      wk.forEach(function (k) {
+        var v = accountProfitFor(k, a.id);
+        if (v !== null) { week += v; any = true; }
+      });
+      return {
+        a: a, usd: c.usd || 0, coins: c.coins || 0,
+        total: (c.usd || 0) + (c.coins || 0),
+        day: accountProfitFor(S.date, a.id),
+        week: any ? week : null
+      };
+    }).sort(function (x, y) { return y.total - x.total; });
+  }
+
+  function accountCard(r, grand, compact) {
+    var c = COLS[r.a.color % COLS.length];
+    var card = document.createElement("div");
+    card.className = "card cmprow";
+    var head = document.createElement("div");
+    head.className = "cmphead";
+    var av = document.createElement("span");
+    av.className = "av";
+    paintAvatar(av, r.a);
+    var nm = document.createElement("div");
+    nm.className = "nm";
+    var b1 = document.createElement("b");
+    b1.textContent = r.a.name;
+    var s1 = document.createElement("span");
+    s1.textContent = grand > 0
+      ? Math.round((r.total / grand) * 100) + "% of the total"
+      : "nothing logged";
+    nm.appendChild(b1); nm.appendChild(s1);
+    var tt = document.createElement("span");
+    tt.className = "tt money";
+    tt.textContent = money(r.total);
+    head.appendChild(av); head.appendChild(nm); head.appendChild(tt);
+    card.appendChild(head);
+
+    if (compact) {
+      var d = document.createElement("div");
+      d.className = "adelta " + (r.day > 0 ? "" : r.day < 0 ? "dn" : "flat");
+      d.style.marginTop = "10px";
+      d.textContent = r.day === null ? "nothing logged yet" : signed(r.day) + " on the day";
+      card.appendChild(d);
+      return card;
+    }
+
+    var grid = document.createElement("div");
+    grid.className = "cmpgrid";
+    [["Cash", money(r.usd), ""],
+     ["Coins", money(r.coins), ""],
+     ["Share", grand > 0 ? Math.round((r.total / grand) * 100) + "%" : "\u2014", ""],
+     ["On the day", r.day === null ? "\u2014" : signed(r.day),
+       r.day > 0 ? "up" : r.day < 0 ? "dn" : ""],
+     ["This week", r.week === null ? "\u2014" : signed(r.week),
+       r.week > 0 ? "up" : r.week < 0 ? "dn" : ""],
+     ["Coin share", r.total > 0 ? Math.round((r.coins / r.total) * 100) + "%" : "\u2014", ""]
+    ].forEach(function (x) {
+      var cell = document.createElement("div");
+      cell.className = "cst";
+      var l = document.createElement("span");
+      l.className = "l";
+      l.textContent = x[0];
+      var v = document.createElement("span");
+      v.className = "v" + (x[2] ? " " + x[2] : "");
+      v.textContent = x[1];
+      cell.appendChild(l); cell.appendChild(v);
+      grid.appendChild(cell);
+    });
+    card.appendChild(grid);
+    return card;
+  }
+
+  function keyRow(colour, name, right1, right2, cls) {
+    var row = document.createElement("div");
+    row.className = "akey";
+    var i = document.createElement("i");
+    i.style.background = colour;
+    var n = document.createElement("span");
+    n.className = "nm";
+    n.textContent = name;
+    var p = document.createElement("span");
+    p.className = "pc";
+    p.textContent = right1;
+    var m = document.createElement("span");
+    m.className = "am" + (cls ? " " + cls : "");
+    m.textContent = right2;
+    if (cls === "up") m.style.color = "var(--green)";
+    if (cls === "dn") m.style.color = "var(--red)";
+    row.appendChild(i); row.appendChild(n); row.appendChild(p); row.appendChild(m);
+    return row;
+  }
+
+  function renderCompare() {
+    var rows = compareRows();
+    var grand = rows.reduce(function (t, r) { return t + r.total; }, 0);
+    $("cmpday").textContent = pretty(S.date, false).toLowerCase();
+
+    var bar = $("allocbar"), keys = $("allockeys"), cmp = $("cmp"), ov = $("ovaccts");
+    bar.textContent = ""; keys.textContent = ""; cmp.textContent = ""; ov.textContent = "";
+
+    if (!rows.length) {
+      $("acount").textContent = "";
+      return;
+    }
+    rows.forEach(function (r) {
+      var c = COLS[r.a.color % COLS.length];
+      var seg = document.createElement("i");
+      seg.style.background = "linear-gradient(180deg," + c[1] + "," + c[0] + ")";
+      seg.style.flex = grand > 0 ? String(r.total) : "1";
+      seg.style.minWidth = r.total > 0 ? "5px" : "0";
+      bar.appendChild(seg);
+      keys.appendChild(keyRow(c[1], r.a.name,
+        grand > 0 ? Math.round((r.total / grand) * 100) + "%" : "\u2014", money(r.total)));
+      cmp.appendChild(accountCard(r, grand, false));
+      ov.appendChild(accountCard(r, grand, true));
+    });
+    bar.style.opacity = grand > 0 ? "1" : ".3";
+    $("acount").textContent = rows.length + " account" + (rows.length === 1 ? "" : "s");
+  }
+
+  /* ---- the deeper read: all time, rewards, month on month ---- */
+  function renderDeep() {
+    var rec = recorded(), all = periodStats(rec);
+    var first = rec[0], last = rec[rec.length - 1];
+    var peak = 0, peakK = null;
+    rec.forEach(function (k) {
+      var t = sumOf(k).total;
+      if (t > peak) { peak = t; peakK = k; }
+    });
+    var cur = last ? sumOf(last).total : 0;
+    var off = peak > 0 ? cur - peak : 0;
+
+    $("allspan").textContent = rec.length
+      ? shortDate(first) + " \u2013 " + shortDate(last) : "";
+
+    var h = $("insall");
+    h.textContent = "";
+    h.appendChild(tile(all.profit >= 0 ? "#up" : "#down", "Profit, all time",
+      rec.length ? signed(all.profit) : "\u2014",
+      all.profit > 0 ? "up" : all.profit < 0 ? "dn" : "",
+      rec.length ? "over " + all.scored + " scored day" + (all.scored === 1 ? "" : "s")
+                 : "nothing logged yet"));
+    h.appendChild(tile("#cube", "Balance now", money(cur),
+      "", rec.length ? "last logged " + pretty(last, false).toLowerCase() : "nothing yet"));
+    h.appendChild(tile("#star", "Peak balance", peak ? money(peak) : "\u2014",
+      peak ? "up" : "", peakK ? pretty(peakK, false) : "nothing yet"));
+    h.appendChild(tile(off < 0 ? "#down" : "#check", "Off the peak",
+      peak > 0 ? (off < 0 ? signed(off) : "at the peak") : "\u2014",
+      off < 0 ? "dn" : "up",
+      peak > 0 && off < 0 ? Math.abs(off / peak * 100).toFixed(1) + "% below it"
+                          : "nothing above it yet"));
+
+    var bestR = null, paid = 0, total = 0;
+    rec.concat(Object.keys(S.days)).forEach(function (k) { void k; });
+    Object.keys(S.days).forEach(function (k) {
+      var r = rewardsOf(k);
+      if (r === null || !r) return;
+      paid++; total += r;
+      if (!bestR || r > bestR.v) bestR = { k: k, v: r };
+    });
+    var r2 = $("insrew");
+    r2.textContent = "";
+    r2.appendChild(tile("#pill", "Rewards, all time", money(total), total ? "up" : "",
+      paid ? paid + " day" + (paid === 1 ? "" : "s") + " paid" : "nothing logged yet"));
+    r2.appendChild(tile("#star", "Best payout", bestR ? money(bestR.v) : "\u2014",
+      bestR ? "up" : "", bestR ? pretty(bestR.k, false) : "nothing yet"));
+    r2.appendChild(tile("#clock", "Average payout", paid ? money(total / paid) : "\u2014",
+      "", paid ? "on the days that paid" : "nothing yet"));
+    r2.appendChild(tile("#coin", "Share of profit",
+      all.profit > 0 ? Math.round((total / all.profit) * 100) + "%" : "\u2014",
+      "", all.profit > 0 ? "of all the profit logged" : "no profit to compare"));
+
+    var thisM = periodStats(monthKeys(S.date));
+    var lastM = periodStats(monthKeys(shiftMonth(S.date, -1)));
+    var mName = parseKey(S.date).toLocaleDateString("en-GB", { month: "long" });
+    var lName = parseKey(shiftMonth(S.date, -1))
+      .toLocaleDateString("en-GB", { month: "long" });
+    var m = $("insmom");
+    m.textContent = "";
+    m.appendChild(tile(thisM.profit >= 0 ? "#up" : "#down", "Profit, " + mName,
+      signed(thisM.profit), thisM.profit > 0 ? "up" : thisM.profit < 0 ? "dn" : "",
+      lName + " was " + signed(lastM.profit)));
+    m.appendChild(tile("#pill", "Rewards, " + mName, money(thisM.rewards),
+      thisM.rewards ? "up" : "", lName + " was " + money(lastM.rewards)));
+    m.appendChild(tile("#check", "Green days, " + mName,
+      thisM.scored ? thisM.green + " of " + thisM.scored : "\u2014",
+      thisM.green >= thisM.red ? "up" : "dn",
+      lastM.scored ? lName + " was " + lastM.green + " of " + lastM.scored
+                   : "nothing in " + lName));
+    m.appendChild(tile("#pencil", "Days logged, " + mName, String(thisM.logged),
+      "", lName + " had " + lastM.logged));
+
+    var wk = weekKeys(S.date);
+    var board = S.accounts.map(function (a) {
+      var g = 0, any = false;
+      wk.forEach(function (k) {
+        var v = accountProfitFor(k, a.id);
+        if (v !== null) { g += v; any = true; }
+      });
+      return { a: a, g: any ? g : null };
+    }).sort(function (x, y) { return (y.g || 0) - (x.g || 0); });
+    $("lbspan").textContent = rangeLabel(wk[0], wk[6]);
+    var lb = $("leader");
+    lb.textContent = "";
+    board.forEach(function (r, i) {
+      var c = COLS[r.a.color % COLS.length];
+      lb.appendChild(keyRow(c[1], r.a.name, "#" + (i + 1),
+        r.g === null ? "\u2014" : signed(r.g),
+        r.g > 0 ? "up" : r.g < 0 ? "dn" : ""));
+    });
+  }
+
+  /* ---- history ---- */
+  function renderHistory() {
+    var days = Object.keys(S.days).filter(hasAnything).sort().reverse();
+    var host = $("hist");
+    host.textContent = "";
+    $("nb-hist").textContent = days.length ? String(days.length) : "";
+    if (!days.length) {
+      var e = document.createElement("div");
+      e.className = "empty";
+      var hh = document.createElement("h3");
+      hh.textContent = "Nothing logged yet";
+      var pp = document.createElement("p");
+      pp.textContent = "Every day you log shows up here with its totals, its profit, "
+        + "what the callouts paid and whatever note you left on it.";
+      e.appendChild(hh); e.appendChild(pp);
+      host.appendChild(e);
+      return;
+    }
+    days.forEach(function (k) {
+      var sm = sumOf(k), pr = profitFor(k), rw = rewardsOf(k), nt = noteOf(k);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "drow" + (k === S.date ? " sel" : "");
+      b.dataset.k = k;
+      var d = document.createElement("span");
+      d.className = "d";
+      d.textContent = pretty(k, true);
+      var tt = document.createElement("span");
+      tt.className = "tt money";
+      tt.textContent = hasEntry(k) ? money(sm.total) : "\u2014";
+      var pf = document.createElement("span");
+      pf.className = "pf " + (pr > 0 ? "up" : pr < 0 ? "dn" : "");
+      pf.textContent = pr === null ? "\u2014" : signed(pr);
+      var sub = document.createElement("span");
+      sub.className = "sub";
+      sub.textContent = hasEntry(k)
+        ? money(sm.usd) + " cash \u00b7 " + money(sm.coins) + " in coins"
+        : "no balances logged";
+      b.appendChild(d); b.appendChild(tt); b.appendChild(pf); b.appendChild(sub);
+      if (rw) {
+        var rwEl = document.createElement("span");
+        rwEl.className = "rw";
+        var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        var use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+        use.setAttribute("href", "#pillmono");
+        svg.appendChild(use);
+        rwEl.appendChild(svg);
+        rwEl.appendChild(document.createTextNode(money(rw)));
+        sub.appendChild(document.createTextNode("  \u00b7  "));
+        sub.appendChild(rwEl);
+      }
+      if (nt) {
+        var n = document.createElement("span");
+        n.className = "nt";
+        n.textContent = nt;
+        b.appendChild(n);
+      }
+      host.appendChild(b);
+    });
+  }
+
+  function csvText() {
+    var days = Object.keys(S.days).filter(hasAnything).sort();
+    var head = ["Date", "Total", "Cash", "Coins", "Profit", "Rewards", "Note"]
+      .concat(S.accounts.map(function (a) { return a.name + " total"; }));
+    var q = function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; };
+    var lines = [head.map(q).join(",")];
+    days.forEach(function (k) {
+      var sm = sumOf(k), pr = profitFor(k), rw = rewardsOf(k);
+      var row = [k, hasEntry(k) ? sm.total.toFixed(2) : "",
+        hasEntry(k) ? sm.usd.toFixed(2) : "", hasEntry(k) ? sm.coins.toFixed(2) : "",
+        pr === null ? "" : pr.toFixed(2), rw === null ? "" : rw.toFixed(2), noteOf(k)];
+      S.accounts.forEach(function (a) {
+        var c = cellOf(k, a.id);
+        row.push(hasEntry(k) ? ((c.usd || 0) + (c.coins || 0)).toFixed(2) : "");
+      });
+      lines.push(row.map(q).join(","));
+    });
+    return lines.join("\r\n");
+  }
+
+  function renderNote() {
+    var el = $("notein");
+    if (S.write === false) el.disabled = true;
+    if (el !== document.activeElement) el.value = noteOf(S.date);
+  }
+
+  function renderNav() {
+    $("nb-acct").textContent = S.accounts.length ? String(S.accounts.length) : "";
+  }
+
+  function renderDay() {
+    $("dtext").textContent = parseKey(S.date).toLocaleDateString("en-GB",
+      { weekday: "short", day: "numeric", month: "short" });
+    $("dpick").value = S.date;
+    $("next").disabled = S.date >= todayKey();
+    $("todaybtn").disabled = S.date === todayKey();
+  }
+
+  function render() {
+    renderDay();
+    renderHero();
+    renderRewards();
+    renderNote();
+    renderAccounts();
+    renderCompare();
+    renderOverview();
+    renderCalendar();
+    renderDeep();
+    renderHistory();
+    renderCharts();
+    renderNav();
+  }
+
+  /* ================= editing ================= */
+
+  $("accts").addEventListener("input", function (ev) {
+    var inp = ev.target;
+    if (!inp.dataset || !inp.dataset.field) return;
+    var d = S.days[S.date] || (S.days[S.date] = { date: S.date, bal: {} });
+    if (!d.bal) d.bal = {};
+    var cell = d.bal[inp.dataset.id] || (d.bal[inp.dataset.id] = {});
+    var v = num(inp.value);
+    if (v === null) delete cell[inp.dataset.field];
+    else cell[inp.dataset.field] = v;
+    queueDay(S.date);
+    renderHero();
+    paintAccounts();
+    renderCharts();
+  });
+  /* tidy the typed text once the field is left */
+  $("accts").addEventListener("blur", function (ev) {
+    var inp = ev.target;
+    if (!inp.dataset || !inp.dataset.field) return;
+    var v = num(inp.value);
+    inp.value = v === null ? "" : String(v);
+  }, true);
+
+  $("prev").addEventListener("click", function () { go(shiftKey(S.date, -1)); });
+  $("next").addEventListener("click", function () { go(shiftKey(S.date, 1)); });
+  $("todaybtn").addEventListener("click", function () { go(todayKey()); });
+  $("dpick").addEventListener("change", function () {
+    if (this.value) go(this.value);
+  });
+  function go(k) {
+    if (S.timer) flushDay();
+    S.date = k;
+    render();
+  }
+
+  document.querySelectorAll("[data-range]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      S.range = +b.dataset.range;
+      document.querySelectorAll("[data-range]").forEach(function (o) {
+        o.setAttribute("aria-pressed", o === b ? "true" : "false");
+      });
+      renderCharts();
+    });
+  });
+
+  $("carry").addEventListener("click", function () {
+    var p = prevRecorded(S.date);
+    if (!p) { flash($("carry"), "Nothing earlier"); return; }
+    var src = dayOf(p), d = S.days[S.date] || (S.days[S.date] = { date: S.date, bal: {} });
+    if (!d.bal) d.bal = {};
+    S.accounts.forEach(function (a) {
+      var c = cellOf(p, a.id), cell = d.bal[a.id] || (d.bal[a.id] = {});
+      if (c.usd !== null) cell.usd = c.usd;
+      if (c.coins !== null) cell.coins = c.coins;
+    });
+    queueDay(S.date);
+    render();
+    flash($("carry"), "Copied " + shortDate(p));
+  });
+  function flash(btn, msg) {
+    var old = btn.textContent;
+    btn.textContent = msg;
+    setTimeout(function () {
+      btn.textContent = "";
+      var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      var use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+      use.setAttribute("href", "#copy");
+      svg.appendChild(use);
+      btn.appendChild(svg);
+      btn.appendChild(document.createTextNode(" Carry over the day before"));
+    }, 1600);
+  }
+
+  $("addacct").addEventListener("click", function () { seed(1); });
+
+  function seed(count) {
+    if (!S.db) return;
+    var base = S.accounts.length;
+    for (var i = 0; i < count; i++) {
+      var n = base + i;
+      var id = "a" + Date.now().toString(36) + i;
+      S.db.doc("accounts/" + id).set({
+        name: "Account " + (n + 1), color: n % COLS.length,
+        glyph: "mono", photo: "", order: n
+      }).then(null, function () { setSync("err", "Not saved"); });
+    }
+  }
+
+  /* ---- identity sheet ---- */
+  function openSheet(id) {
+    var a = S.accounts.filter(function (x) { return x.id === id; })[0];
+    if (!a) return;
+    S.editing = id;
+    S.draft = { name: a.name, color: a.color, glyph: a.glyph, photo: a.photo || "" };
+    $("snm").value = a.name;
+    $("sdel").classList.remove("armed");
+    $("sdel").textContent = "Remove this account";
+    buildPicks();
+    paintDraft();
+    $("sheet").classList.add("on");
+    setTimeout(function () { $("snm").focus(); }, 30);
+  }
+  function closeSheet() {
+    $("sheet").classList.remove("on");
+    S.editing = null;
+  }
+  function paintDraft() {
+    paintAvatar($("sav"), {
+      name: $("snm").value || S.draft.name, color: S.draft.color,
+      glyph: S.draft.glyph, photo: S.draft.photo
+    });
+    $("sclr").hidden = !S.draft.photo;
+    $("scols").querySelectorAll(".pick").forEach(function (b) {
+      b.setAttribute("aria-pressed", +b.dataset.c === S.draft.color ? "true" : "false");
+    });
+    $("sglys").querySelectorAll(".pick").forEach(function (b) {
+      b.setAttribute("aria-pressed",
+        b.dataset.g === S.draft.glyph && !S.draft.photo ? "true" : "false");
+    });
+  }
+  function buildPicks() {
+    var cs = $("scols");
+    if (!cs.children.length) {
+      COLS.forEach(function (c, i) {
+        var b = document.createElement("button");
+        b.className = "pick col";
+        b.type = "button";
+        b.dataset.c = i;
+        b.style.setProperty("--c1", c[0]);
+        b.style.setProperty("--c2", c[1]);
+        b.setAttribute("aria-label", "Colour " + (i + 1));
+        b.addEventListener("click", function () { S.draft.color = i; paintDraft(); });
+        cs.appendChild(b);
+      });
+      var gs = $("sglys");
+      GLYPHS.forEach(function (g) {
+        var b = document.createElement("button");
+        b.className = "pick gly";
+        b.type = "button";
+        b.dataset.g = g;
+        b.setAttribute("aria-label", g === "mono" ? "Initials" : g);
+        if (g === "mono") b.textContent = "AB";
+        else {
+          var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          var use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+          use.setAttribute("href", "#" + g);
+          svg.appendChild(use);
+          b.appendChild(svg);
+        }
+        b.addEventListener("click", function () {
+          S.draft.glyph = g; S.draft.photo = ""; paintDraft();
+        });
+        gs.appendChild(b);
+      });
+    }
+  }
+  $("snm").addEventListener("input", paintDraft);
+  $("sclr").addEventListener("click", function () { S.draft.photo = ""; paintDraft(); });
+  $("spho").addEventListener("click", function () { $("sfile").click(); });
+  $("sfile").addEventListener("change", function () {
+    var file = this.files && this.files[0];
+    this.value = "";
+    if (!file) return;
+    if (!S.assets) { $("spho").textContent = "Photos unavailable here"; return; }
+    $("spho").textContent = "Uploading…";
+    S.assets.upload(file).then(function (res) {
+      S.draft.photo = res.id;
+      paintDraft();
+      resetPhotoBtn();
+    }, function () {
+      $("spho").textContent = "Upload failed";
+      setTimeout(resetPhotoBtn, 1800);
+    });
+  });
+  function resetPhotoBtn() {
+    var b = $("spho");
+    b.textContent = "";
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    var use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", "#cam");
+    svg.appendChild(use);
+    b.appendChild(svg);
+    b.appendChild(document.createTextNode(" Upload a photo"));
+  }
+  $("ssave").addEventListener("click", function () {
+    var a = S.accounts.filter(function (x) { return x.id === S.editing; })[0];
+    if (!a) return closeSheet();
+    a.name = ($("snm").value || "").trim().slice(0, 28) || a.name;
+    a.color = S.draft.color;
+    a.glyph = S.draft.glyph;
+    a.photo = S.draft.photo;
+    writeAccount(a);
+    S.sig = "";          /* identity changed: rebuild the card */
+    render();
+    closeSheet();
+  });
+  $("scancel").addEventListener("click", closeSheet);
+  /* No window.confirm in an artifact frame, so deletion arms on the first
+     press and goes through on the second. */
+  $("sdel").addEventListener("click", function () {
+    if (!this.classList.contains("armed")) {
+      this.classList.add("armed");
+      this.textContent = "Press again to remove it for good";
+      return;
+    }
+    var id = S.editing;
+    if (S.db && id) S.db.doc("accounts/" + id).delete().then(null, function () {
+      setSync("err", "Not saved");
+    });
+    closeSheet();
+  });
+  $("sheet").addEventListener("click", function (e) {
+    if (e.target === this) closeSheet();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if ($("sheet").classList.contains("on")) closeSheet();
+    else if ($("lb").classList.contains("on")) $("lb").classList.remove("on");
+    else if ($("rail").classList.contains("open")) closeRail();
+  });
+
+  /* ================= navigation ================= */
+  var PANES = ["overview", "log", "accounts", "calendar", "insights", "growth",
+               "history", "guide"];
+  var TITLES = {
+    overview: "Overview", log: "Log the day", accounts: "Accounts",
+    calendar: "Calendar", insights: "Insights", growth: "Growth",
+    history: "History", guide: "Rewards playbook"
+  };
+  function openRail() {
+    $("rail").classList.add("open");
+    $("scrim").classList.add("on");
+    $("burger").setAttribute("aria-expanded", "true");
+  }
+  function closeRail() {
+    $("rail").classList.remove("open");
+    $("scrim").classList.remove("on");
+    $("burger").setAttribute("aria-expanded", "false");
+  }
+  function show(name) {
+    if (PANES.indexOf(name) < 0) name = "overview";
+    S.view = name;
+    PANES.forEach(function (n) { $("pane-" + n).hidden = n !== name; });
+    $("context").hidden = name === "guide";
+    $("topsub").textContent = TITLES[name];
+    document.querySelectorAll(".nav").forEach(function (nb) {
+      if (nb.dataset.view === name) nb.setAttribute("aria-current", "page");
+      else nb.removeAttribute("aria-current");
+    });
+    closeRail();
+    render();
+  }
+  function route() { show((location.hash || "").replace("#", "") || "overview"); }
+  window.addEventListener("hashchange", function () {
+    route();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  /* delegated, because the nav buttons and the in-page shortcuts are the
+     same control wherever they appear */
+  document.addEventListener("click", function (ev) {
+    var btn = ev.target.closest && ev.target.closest("[data-view]");
+    if (!btn) return;
+    var n = btn.dataset.view || "overview";
+    if (((location.hash || "").replace("#", "") || "overview") === n) {
+      show(n);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    location.hash = n;
+  });
+  $("burger").addEventListener("click", openRail);
+  $("scrim").addEventListener("click", closeRail);
+
+  /* ---- the day's note rides the same debounced day write ---- */
+  $("notein").addEventListener("input", function () {
+    var d = S.days[S.date] || (S.days[S.date] = { date: S.date, bal: {} });
+    var v = this.value.trim();
+    if (!v) delete d.note; else d.note = v.slice(0, 400);
+    queueDay(S.date);
+    renderHistory();
+  });
+
+  /* ---- jumping to a day from the history list ---- */
+  $("hist").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-k]");
+    if (b) go(b.dataset.k);
+  });
+
+  /* ---- CSV ---- */
+  $("csv").addEventListener("click", function () {
+    if (!S.dl) return;
+    var btn = this;
+    btn.disabled = true;
+    S.dl.save({ filename: "perfecting-ledger.csv", data: csvText() })
+      .then(function () { btn.disabled = false; },
+            function () { btn.disabled = false; });
+  });
+
+  /* payout bars in the guide share the one tooltip */
+  $("payc").addEventListener("pointermove", function (ev) {
+    var bar = ev.target.closest(".bar");
+    var tip = $("tip");
+    if (!bar) { tip.classList.remove("on"); return; }
+    tip.textContent = "";
+    var l = document.createElement("div");
+    l.textContent = bar.dataset.d + ", 2026";
+    var b = document.createElement("b");
+    b.textContent = bar.dataset.v;
+    tip.appendChild(l); tip.appendChild(b);
+    tip.classList.add("on");
+    var box = bar.getBoundingClientRect(), tw = tip.offsetWidth;
+    tip.style.left = Math.max(8, Math.min(window.innerWidth - tw - 8,
+      box.left + box.width / 2 - tw / 2)) + "px";
+    tip.style.top = Math.max(8, box.top - tip.offsetHeight - 10) + "px";
+  });
+  $("payc").addEventListener("pointerleave", function () {
+    $("tip").classList.remove("on");
+  });
+  document.querySelectorAll(".shot").forEach(function (f) {
+    f.addEventListener("click", function () {
+      var lb = $("lb");
+      lb.querySelector("img").src = f.dataset.full;
+      lb.classList.add("on");
+    });
+  });
+  $("lb").addEventListener("click", function () { this.classList.remove("on"); });
+
+  var rt;
+  window.addEventListener("resize", function () {
+    clearTimeout(rt);
+    rt = setTimeout(renderCharts, 120);   /* it no-ops unless Growth is on screen */
+  });
+
+  /* the day's rewards figure rides along on the same debounced day write */
+  $("rewin").addEventListener("input", function () {
+    var d = S.days[S.date] || (S.days[S.date] = { date: S.date, bal: {} });
+    var v = num(this.value);
+    if (v === null) delete d.rewards; else d.rewards = v;
+    queueDay(S.date);
+    renderRewards();
+    renderOverview();
+    renderCalendar();
+    renderDeep();
+    renderHistory();
+  });
+  $("rewin").addEventListener("blur", function () {
+    var v = num(this.value);
+    this.value = v === null ? "" : String(v);
+  });
+
+  document.querySelectorAll("[data-period]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      S.period = b.dataset.period;
+      document.querySelectorAll("[data-period]").forEach(function (o) {
+        o.setAttribute("aria-pressed", o === b ? "true" : "false");
+      });
+      renderCalendar();
+    });
+  });
+  function stepPeriod(dir) {
+    var k = S.period === "month" ? shiftMonth(S.date, dir) : shiftKey(S.date, dir * 7);
+    if (k > todayKey()) k = todayKey();
+    go(k);
+  }
+  $("pprev").addEventListener("click", function () { stepPeriod(-1); });
+  $("pnext").addEventListener("click", function () { stepPeriod(1); });
+
+  ["week", "calgrid"].forEach(function (id) {
+    $(id).addEventListener("click", function (ev) {
+      var b = ev.target.closest("[data-k]");
+      if (b && !b.disabled) go(b.dataset.k);
+    });
+  });
+
+  /* ================= boot ================= */
+  route();
+  render();
+
+  var loadTimer = setTimeout(function () {
+    if (!S.ready) setSync("err", "Couldn't load");
+  }, 10000);
+
+  if (!window.claude || typeof window.claude.use !== "function") {
+    setSync("off", "Offline");
+    readOnly("Open this page on claude.ai to log balances.");
+    clearTimeout(loadTimer);
+  } else {
+    claude.use("user").then(function (u) {
+      if (!u) return;
+      return Promise.resolve(u.can("data.write")).then(function (ok) {
+        if (ok === false) {
+          readOnly("The balance ledger here is private to the owner. The rewards playbook is linked at the foot of the page.");
+        }
+      });
+    }, function () {}).then(function () {});
+
+    claude.use("downloads").then(function (d) {
+      S.dl = d;
+      $("csv").hidden = !d;
+    }, function () { $("csv").hidden = true; });
+
+    claude.use("assets").then(function (a) {
+      S.assets = a;
+      if (!a) $("spho").hidden = true;
+    }, function () { $("spho").hidden = true; });
+
+    claude.use("db").then(function (db) {
+      if (!db) {
+        clearTimeout(loadTimer);
+        setSync("off", "Signed out");
+        readOnly("Sign in to Claude to use the desk. The rewards playbook is linked at the foot of the page.");
+        return;
+      }
+      S.db = db;
+
+      db.collection("accounts").orderBy("order", "asc").onSnapshot(function (snap) {
+        S.accounts = snap.docs.map(function (d) {
+          var v = d.data() || {};
+          return {
+            id: d.id,
+            name: typeof v.name === "string" && v.name ? v.name : "Account",
+            color: Number(v.color) || 0,
+            glyph: typeof v.glyph === "string" ? v.glyph : "mono",
+            photo: typeof v.photo === "string" ? v.photo : "",
+            order: Number(v.order) || 0
+          };
+        });
+        S.ready = true;
+        clearTimeout(loadTimer);
+        if (S.write !== false) setSync("ok", "Live");
+        render();
+      }, function () { setSync("err", "Connection lost"); });
+
+      db.collection("days").orderBy("date", "desc").limit(400)
+        .onSnapshot(function (snap) {
+          var next = {};
+          snap.docs.forEach(function (d) {
+            var v = d.data() || {};
+            next[d.id] = {
+              date: d.id,
+              bal: (v.bal && typeof v.bal === "object") ? v.bal : {},
+              rewards: typeof v.rewards === "number" ? v.rewards : undefined,
+              note: typeof v.note === "string" ? v.note : undefined
+            };
+          });
+          /* a day still waiting to be written stays as it is on screen */
+          if (S.pendingDay && S.days[S.pendingDay]) next[S.pendingDay] = S.days[S.pendingDay];
+          S.days = next;
+          S.ready = true;
+          clearTimeout(loadTimer);
+          render();
+        }, function () { setSync("err", "Connection lost"); });
+    }, function () {
+      clearTimeout(loadTimer);
+      setSync("err", "Couldn't load");
+    });
+  }
+})();
+</script>

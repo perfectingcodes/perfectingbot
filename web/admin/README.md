@@ -1,0 +1,51 @@
+# Account admin centre
+
+A standalone page for tracking the trading accounts day by day: cash and coin
+balances per account, the daily pump.fun callout reward, week and month views,
+insights, history and a CSV export. The pump.fun rewards playbook sits behind
+the last item in its sidebar.
+
+It is published as a Claude Artifact:
+<https://claude.ai/artifact/DRBbfEfpmdcZKTZ7XQabfu>
+
+## What this directory is, and isn't
+
+`admin.html` is the **publish source**, not a runnable app. It deliberately has
+no `<!doctype>`, `<html>`, `<head>` or `<body>` tags: the Artifact publisher
+wraps it in those, along with a small CSS reset, at publish time. Opening the
+file straight off disk renders it in quirks mode and without the runtime, so it
+will look wrong. To publish a change, hand this file to the Artifact tool with
+that same artifact URL.
+
+**No balances live here.** Accounts and daily figures are stored in the
+artifact's own database, under access rules that only the owner can read or
+write (`read: admin, write: admin`). Nothing in this repo contains them, and
+nothing in this repo can reach them.
+
+## The images
+
+The page references three files beside it: `avatar.jpg`, `card.jpg` and
+`payouts.jpg`. Only the avatar is committed. The other two are screenshots of
+real payouts and this repository is public, so they are gitignored. The
+published artifact already carries all three as its own files, so the live page
+is complete; only a local checkout shows two missing images.
+
+## Previewing it locally
+
+The page needs the publish skeleton around it and a server (it fetches its
+images by relative path). Wrap it and serve the directory, e.g.
+
+```sh
+python3 - <<'PY'
+head = ('<!doctype html><html><head><meta charset="utf8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1,'
+        'viewport-fit=cover"><style>:root{color-scheme:light}'
+        'body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}'
+        '[hidden]{display:none!important}</style></head><body>')
+open('index.html', 'w').write(head + open('admin.html').read() + '</body></html>')
+PY
+python3 -m http.server 8731
+```
+
+`window.claude` is absent outside the artifact, so the page falls back to its
+read-only state: it renders, but there is no data and nothing can be saved.
