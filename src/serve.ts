@@ -161,8 +161,21 @@ export function createDashboardServer() {
           const has = (n: string) => existsSync(join(root, n));
           return json(res, { avatar: has("avatar.png"), banner: has("banner.png") });
         }
-        case "/api/health":
-          return json(res, { ok: true, scanner: Boolean(config.fomoKey), mode: config.mode, evaluations: loadRecent(5000).length });
+        case "/api/health": {
+          // `root` says which page / is actually serving, so a deploy that is
+          // still on old code, or one missing web/admin, can be told apart
+          // without guessing.
+          const hasLanding = existsSync(join(adminDir, "admin.html"));
+          return json(res, {
+            ok: true,
+            scanner: Boolean(config.fomoKey),
+            mode: config.mode,
+            evaluations: loadRecent(5000).length,
+            root: hasLanding ? "landing" : "dashboard",
+            landing: hasLanding,
+            landingDir: adminDir,
+          });
+        }
         case "/api/summary":
           return json(res, { ...summary(filtered(url)), thresholds: { signal: config.signal, gates: config.gates, risk: config.risk } });
         case "/api/setups":
