@@ -535,6 +535,122 @@ tr:last-child th,tr:last-child td{border-bottom:0}
 .drow .rw{display:inline-flex;align-items:center;gap:4px;color:var(--green)}
 .drow .rw svg{width:10px;height:10px}
 
+/* -- the front door ------------------------------------------------
+   Locked, the page is a landing: a welcome, the links out, and two
+   ways in. The journal asks for a code; the playbook is open. */
+.cover{position:relative;height:148px;margin-top:calc(-1 * env(safe-area-inset-top,0px));
+  border-radius:0 0 30px 30px;overflow:hidden;
+  background:
+    radial-gradient(120% 150% at 10% 0%,rgba(91,217,138,.36),transparent 60%),
+    radial-gradient(90% 140% at 88% 12%,rgba(91,217,138,.16),transparent 58%),
+    linear-gradient(180deg,#12241c,#090c0b)}
+.cover::after{content:"";position:absolute;inset:0;
+  background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);
+  background-size:26px 26px;mask-image:linear-gradient(195deg,#000,transparent 82%)}
+.cover .mark{position:absolute;right:-16px;top:-10px;width:150px;height:150px;
+  opacity:.10;transform:rotate(12deg)}
+.cover .glow{position:absolute;left:50%;bottom:-70px;width:300px;height:150px;
+  transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(closest-side,rgba(91,217,138,.24),transparent);filter:blur(12px)}
+
+.id{display:flex;gap:14px;align-items:flex-end;margin-top:-42px;position:relative}
+.id .pfp{width:92px;height:92px;border-radius:50%;display:block;object-fit:cover;flex:none;
+  border:3px solid var(--bg);background:var(--raise);
+  box-shadow:0 0 0 1px var(--line-2),0 12px 34px rgba(0,0,0,.75)}
+.idtext{padding-bottom:7px;min-width:0}
+.hello{font:600 10.5px/1 var(--ui);letter-spacing:1.4px;text-transform:uppercase;
+  color:var(--green);margin-bottom:8px}
+.idtext h1{font-size:27px;font-weight:700;letter-spacing:-.9px;line-height:1.12;
+  display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.idtext h1 svg{width:17px;height:17px;flex:none}
+.handle{display:inline-flex;align-items:center;gap:6px;color:var(--ink-3);
+  font-size:13.5px;margin-top:5px;text-decoration:none;transition:color .15s}
+.handle:hover{color:var(--ink-2)}
+.handle svg{width:15px;height:15px;flex:none}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:15px}
+.chip{display:inline-flex;align-items:center;gap:6px;font:500 11.5px/1 var(--ui);
+  color:var(--ink-2);background:var(--raise);border:1px solid var(--line);
+  padding:7px 11px;border-radius:999px;letter-spacing:.1px}
+.chip svg{width:12px;height:12px;flex:none;color:var(--green)}
+.blurb{margin-top:15px;color:var(--ink-2);font-size:14.5px;line-height:1.62}
+.blurb b{color:var(--ink);font-weight:600}
+
+.links{display:flex;flex-direction:column;gap:10px;margin-top:24px}
+.link{display:grid;grid-template-columns:44px minmax(0,1fr) 18px;gap:14px;
+  align-items:center;padding:16px 17px;border-radius:var(--r-md);cursor:pointer;
+  text-decoration:none;text-align:left;font:inherit;color:inherit;width:100%;
+  border:1px solid transparent;
+  background:
+    linear-gradient(var(--surface),var(--surface)) padding-box,
+    linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.03) 55%,rgba(255,255,255,.02)) border-box;
+  transition:transform .12s,filter .15s}
+.link:hover{transform:translateY(-2px)}
+.link:active{transform:scale(.99)}
+.link .ic{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;
+  justify-content:center;background:var(--raise);border:1px solid var(--line)}
+.link .ic svg{width:20px;height:20px;color:var(--ink-2)}
+.link .lt{display:block;min-width:0}
+.link b{display:block;font:600 15.5px/1.25 var(--ui);letter-spacing:-.2px;
+  color:var(--ink)}
+.link .ls{display:block;font-size:12.8px;color:var(--ink-3);margin-top:4px;
+  line-height:1.45}
+.link .go{width:18px;height:18px;color:var(--ink-3);flex:none}
+.link.key{border-color:transparent;
+  background:
+    radial-gradient(130% 130% at 0% 0%,rgba(91,217,138,.14),transparent 62%) padding-box,
+    linear-gradient(var(--surface),var(--surface)) padding-box,
+    linear-gradient(140deg,var(--green-line),rgba(255,255,255,.05)) border-box}
+.link.key .ic{background:var(--green-soft);border-color:var(--green-line)}
+.link.key .ic svg{color:var(--green)}
+.link.key .go{color:var(--green)}
+
+/* -- code pad ------------------------------------------------------ */
+#pin{position:fixed;inset:0;z-index:75;display:none;align-items:center;
+  justify-content:center;background:rgba(0,0,0,.93);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  padding:max(20px,env(safe-area-inset-left,0px))}
+#pin.on{display:flex}
+.pinbox{width:100%;max-width:300px;text-align:center}
+.pinbox .ic{width:48px;height:48px;border-radius:16px;margin:0 auto 16px;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--green-soft);border:1px solid var(--green-line)}
+.pinbox .ic svg{width:22px;height:22px;color:var(--green)}
+.pinbox h2{font-size:19px;font-weight:700;letter-spacing:-.5px}
+.pinbox p{margin-top:8px;font-size:13px;color:var(--ink-3);line-height:1.5;
+  min-height:38px}
+.pinbox p.bad{color:var(--red)}
+.pindots{display:flex;gap:13px;justify-content:center;margin:4px 0 26px}
+.pindots i{width:13px;height:13px;border-radius:50%;background:none;
+  border:1.5px solid var(--line-2);transition:background .15s,border-color .15s,transform .15s}
+.pindots i.f{background:var(--green);border-color:var(--green);transform:scale(1.12)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.pad button{aspect-ratio:1/1;border-radius:50%;cursor:pointer;
+  border:1px solid var(--line);background:var(--raise);color:var(--ink);
+  font:600 23px/1 var(--display);letter-spacing:-.5px;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .12s,transform .1s;-webkit-tap-highlight-color:transparent}
+.pad button:hover{background:var(--raise-2)}
+.pad button:active{transform:scale(.93)}
+.pad button.alt{background:none;border-color:transparent;color:var(--ink-3);
+  font:600 13px/1 var(--ui);letter-spacing:0}
+.pad button.alt:hover{color:var(--ink)}
+.pad button.alt svg{width:19px;height:19px}
+.shake{animation:shk .42s cubic-bezier(.36,.07,.19,.97)}
+@keyframes shk{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}
+  30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
+
+/* -- locked chrome -------------------------------------------------
+   No rail and no day context until the code is in. */
+body:not(.unlocked) .rail,
+body:not(.unlocked) .burger,
+body:not(.unlocked) .scrim{display:none}
+body.at-home .top{display:none}
+@media (min-width:980px){
+  body:not(.unlocked){padding-left:0}
+  body:not(.unlocked) .page{max-width:620px}
+}
+
 /* -- guide view -------------------------------------------------- */
 .back{display:inline-flex;align-items:center;gap:8px;margin-top:18px;
   font:600 13px/1 var(--ui);color:var(--ink-2);text-decoration:none;
@@ -768,6 +884,26 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);
     <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
           stroke-linejoin="round" d="M12 3.5v11m0 0 4-4m-4 4-4-4M4.5 16.5v4h15v-4"/>
   </symbol>
+  <symbol id="lock" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"
+          d="M5.5 10.5h13v10h-13v-10Zm2.5 0V7a4 4 0 0 1 8 0v3.5M12 14.5v2.5"/>
+  </symbol>
+  <symbol id="unlock" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"
+          d="M5.5 10.5h13v10h-13v-10Zm2.5 0V7a4 4 0 0 1 7.6-1.7M12 14.5v2.5"/>
+  </symbol>
+  <symbol id="house" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"
+          d="M3.5 10.8 12 4l8.5 6.8V20h-5.8v-5.4H9.3V20H3.5v-9.2Z"/>
+  </symbol>
+  <symbol id="ext" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          stroke-linejoin="round" d="M8 16 16 8m0 0h-6m6 0v6"/>
+  </symbol>
+  <symbol id="back" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          d="M12 5.5 5.5 12l6.5 6.5"/>
+  </symbol>
   <symbol id="dot" viewBox="0 0 12 12"><circle cx="6" cy="6" r="3.2"/></symbol>
   <symbol id="left" viewBox="0 0 24 24">
     <path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
@@ -813,6 +949,7 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);
   </div>
   <span class="navlab">The desk</span>
   <div class="navgrp">
+    <button class="nav" data-view="home"><svg><use href="#house"></use></svg> Home</button>
       <button class="nav" data-view="overview" aria-current="page"><svg><use href="#grid"></use></svg> Overview</button>
       <button class="nav" data-view="log"><svg><use href="#pencil"></use></svg> Log the day</button>
       <button class="nav" data-view="accounts"><svg><use href="#wallet"></use></svg> Accounts<span class="badge" id="nb-acct"></span></button>
@@ -825,6 +962,8 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);
   <div class="navgrp">
     <button class="nav" data-view="guide">
       <svg><use href="#pillmono"></use></svg> Rewards playbook</button>
+    <button class="nav" id="locknav">
+      <svg><use href="#lock"></use></svg> Lock the journal</button>
   </div>
   <div class="railfoot">
     Balances are whatever you type in &mdash; this is a ledger, not a wallet
@@ -875,6 +1014,64 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);
           <span class="skey"><i class="swatch c"></i><span>In coins<b class="money" id="kcoin">$0.00</b></span></span>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ============ HOME ============ -->
+  <div class="pane" id="pane-home" hidden>
+    <div class="cover">
+      <svg class="mark" aria-hidden="true"><use href="#pill"></use></svg>
+      <span class="glow"></span>
+    </div>
+
+    <div class="id">
+      <img class="pfp" src="avatar.jpg" alt="Perfecting profile picture">
+      <div class="idtext">
+        <p class="hello">Welcome</p>
+        <h1>Perfecting <svg aria-label="verified"><use href="#verified"></use></svg></h1>
+        <a class="handle" href="https://pump.fun/u/Perfecting" target="_blank" rel="noopener">
+          <svg><use href="#pill"></use></svg>pump.fun/u/Perfecting
+        </a>
+      </div>
+    </div>
+
+    <div class="meta">
+      <span class="chip"><svg><use href="#pillmono"></use></svg> Callouts</span>
+      <span class="chip"><svg><use href="#cube"></use></svg> Solana &middot; Base &middot; EVM</span>
+      <span class="chip"><svg><use href="#clock"></use></svg> Under 10 calls a week</span>
+    </div>
+
+    <p class="blurb">I call coins on pump.fun and get paid when the people who tail me
+      do well. <b>Buy first, call second, never call something I'm not already in.</b></p>
+
+    <div class="links">
+      <button class="link key" data-view="overview">
+        <span class="ic"><svg><use href="#lock"></use></svg></span>
+        <span class="lt"><b>Trading journal</b>
+          <span class="ls">Balances, callout rewards, the week and the month. Code needed.</span></span>
+        <svg class="go"><use href="#arrow"></use></svg>
+      </button>
+
+      <button class="link" data-view="guide">
+        <span class="ic"><svg><use href="#pillmono"></use></svg></span>
+        <span class="lt"><b>Rewards playbook</b>
+          <span class="ls">How the pump.fun callout rewards actually work, start to finish.</span></span>
+        <svg class="go"><use href="#arrow"></use></svg>
+      </button>
+
+      <a class="link" href="https://pump.fun/u/Perfecting" target="_blank" rel="noopener">
+        <span class="ic"><svg><use href="#pill"></use></svg></span>
+        <span class="lt"><b>My pump.fun profile</b>
+          <span class="ls">Follow the calls as they go out.</span></span>
+        <svg class="go"><use href="#ext"></use></svg>
+      </a>
+
+      <a class="link" href="https://x.com/Perfecting" target="_blank" rel="noopener">
+        <span class="ic"><svg><use href="#x"></use></svg></span>
+        <span class="lt"><b>@Perfecting on X</b>
+          <span class="ls">Ask me anything about the setup.</span></span>
+        <svg class="go"><use href="#ext"></use></svg>
+      </a>
     </div>
   </div>
 
@@ -1077,8 +1274,8 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);
 
   <!-- ============ PLAYBOOK ============ -->
   <div class="pane" id="pane-guide" hidden>
-    <button class="back" data-view="overview"><svg><use href="#arrow"></use></svg>
-      Back to the desk</button>
+    <button class="back" data-view="home"><svg><use href="#arrow"></use></svg>
+      Back to the start</button>
 
     <div class="gtitle">
       <h1>The pump.fun rewards playbook</h1>
@@ -1282,6 +1479,32 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);
       connection. Payout figures are my own, screenshotted from the pump.fun app on
       23 Nov 2026. Not financial advice.</div>
   </footer>
+</div>
+
+<div id="pin" role="dialog" aria-modal="true" aria-labelledby="pinttl">
+  <div class="pinbox">
+    <span class="ic"><svg><use href="#lock"></use></svg></span>
+    <h2 id="pinttl">Trading journal</h2>
+    <p id="pinmsg">Enter your code to open it.</p>
+    <div class="pindots" id="pindots" role="img" aria-label="Code entry">
+      <i></i><i></i><i></i><i></i>
+    </div>
+    <div class="pad" id="pad">
+      <button type="button" data-k="1">1</button>
+      <button type="button" data-k="2">2</button>
+      <button type="button" data-k="3">3</button>
+      <button type="button" data-k="4">4</button>
+      <button type="button" data-k="5">5</button>
+      <button type="button" data-k="6">6</button>
+      <button type="button" data-k="7">7</button>
+      <button type="button" data-k="8">8</button>
+      <button type="button" data-k="9">9</button>
+      <button type="button" class="alt" data-k="cancel">Cancel</button>
+      <button type="button" data-k="0">0</button>
+      <button type="button" class="alt" data-k="del" aria-label="Delete">
+        <svg><use href="#back"></use></svg></button>
+    </div>
+  </div>
 </div>
 
 <!-- account identity editor -->
@@ -2865,16 +3088,88 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);
     if ($("sheet").classList.contains("on")) closeSheet();
     else if ($("lb").classList.contains("on")) $("lb").classList.remove("on");
     else if ($("rail").classList.contains("open")) closeRail();
+    else if ($("pin").classList.contains("on")) { closePin(); pending = null; goHome(); }
   });
 
   /* ================= navigation ================= */
-  var PANES = ["overview", "log", "accounts", "calendar", "insights", "growth",
-               "history", "guide"];
+  var PANES = ["home", "overview", "log", "accounts", "calendar", "insights",
+               "growth", "history", "guide"];
+  /* the two anyone can reach: the landing, and the playbook */
+  var OPEN = ["home", "guide"];
   var TITLES = {
-    overview: "Overview", log: "Log the day", accounts: "Accounts",
+    home: "Home", overview: "Overview", log: "Log the day", accounts: "Accounts",
     calendar: "Calendar", insights: "Insights", growth: "Growth",
     history: "History", guide: "Rewards playbook"
   };
+
+  /* ---- the code on the journal ----
+     This is a door, not a safe: the code sits in the page like any other
+     markup. What actually keeps the numbers private is the artifact's own
+     access rules - the database is readable and writable by the owner
+     alone, so to anyone else the journal is empty whatever they type. */
+  var PIN = "2524", buf = "", pending = null;
+
+  function setLocked(on) {
+    S.unlocked = !on;
+    document.body.classList.toggle("unlocked", !on);
+    try {
+      if (on) sessionStorage.removeItem("pf_open");
+      else sessionStorage.setItem("pf_open", "1");
+    } catch (e) { /* private window, blocked storage: the code just gets asked again */ }
+  }
+  function paintDots() {
+    var d = $("pindots").children;
+    for (var i = 0; i < 4; i++) d[i].className = i < buf.length ? "f" : "";
+  }
+  function openPin() {
+    buf = "";
+    paintDots();
+    $("pinmsg").textContent = "Enter your code to open it.";
+    $("pinmsg").className = "";
+    $("pin").classList.add("on");
+  }
+  function closePin() { $("pin").classList.remove("on"); }
+  function wrongPin() {
+    var box = document.querySelector(".pinbox");
+    box.classList.remove("shake");
+    void box.offsetWidth;                 /* restart the animation */
+    box.classList.add("shake");
+    $("pinmsg").textContent = "That's not the code. Try again.";
+    $("pinmsg").className = "bad";
+    buf = "";
+    paintDots();
+  }
+  function tryPin() {
+    if (buf !== PIN) { wrongPin(); return; }
+    setLocked(false);
+    closePin();
+    var want = pending || "overview";
+    pending = null;
+    if (((location.hash || "").replace("#", "") || "home") === want) paint(want);
+    else location.hash = want;
+  }
+  function padKey(k) {
+    if (k === "cancel") { closePin(); pending = null; goHome(); return; }
+    if (k === "del") { buf = buf.slice(0, -1); paintDots(); return; }
+    if (buf.length >= 4) return;
+    buf += k;
+    paintDots();
+    if (buf.length === 4) setTimeout(tryPin, 150);
+  }
+  $("pad").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-k]");
+    if (b) padKey(b.dataset.k);
+  });
+  document.addEventListener("keydown", function (ev) {
+    if (!$("pin").classList.contains("on")) return;
+    if (/^[0-9]$/.test(ev.key)) { padKey(ev.key); ev.preventDefault(); }
+    else if (ev.key === "Backspace") { padKey("del"); ev.preventDefault(); }
+  });
+  function goHome() {
+    if (((location.hash || "").replace("#", "") || "home") === "home") paint("home");
+    else location.hash = "home";
+  }
+
   function openRail() {
     $("rail").classList.add("open");
     $("scrim").classList.add("on");
@@ -2885,12 +3180,13 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);
     $("scrim").classList.remove("on");
     $("burger").setAttribute("aria-expanded", "false");
   }
-  function show(name) {
-    if (PANES.indexOf(name) < 0) name = "overview";
+
+  function paint(name) {
     S.view = name;
     PANES.forEach(function (n) { $("pane-" + n).hidden = n !== name; });
-    $("context").hidden = name === "guide";
+    $("context").hidden = name === "guide" || name === "home";
     $("topsub").textContent = TITLES[name];
+    document.body.classList.toggle("at-home", name === "home");
     document.querySelectorAll(".nav").forEach(function (nb) {
       if (nb.dataset.view === name) nb.setAttribute("aria-current", "page");
       else nb.removeAttribute("aria-current");
@@ -2898,18 +3194,29 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);
     closeRail();
     render();
   }
-  function route() { show((location.hash || "").replace("#", "") || "overview"); }
+  function show(name) {
+    if (PANES.indexOf(name) < 0) name = "home";
+    if (OPEN.indexOf(name) < 0 && !S.unlocked) {
+      pending = name;
+      paint("home");
+      openPin();
+      return;
+    }
+    closePin();
+    paint(name);
+  }
+  function route() { show((location.hash || "").replace("#", "") || "home"); }
   window.addEventListener("hashchange", function () {
     route();
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
-  /* delegated, because the nav buttons and the in-page shortcuts are the
-     same control wherever they appear */
+  /* delegated, because the rail, the landing's links and the in-page
+     shortcuts are all the same control */
   document.addEventListener("click", function (ev) {
     var btn = ev.target.closest && ev.target.closest("[data-view]");
     if (!btn) return;
-    var n = btn.dataset.view || "overview";
-    if (((location.hash || "").replace("#", "") || "overview") === n) {
+    var n = btn.dataset.view || "home";
+    if (((location.hash || "").replace("#", "") || "home") === n) {
       show(n);
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
@@ -2918,6 +3225,10 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);
   });
   $("burger").addEventListener("click", openRail);
   $("scrim").addEventListener("click", closeRail);
+  $("locknav").addEventListener("click", function () {
+    setLocked(true);
+    goHome();
+  });
 
   /* ---- the day's note rides the same debounced day write ---- */
   $("notein").addEventListener("input", function () {
@@ -3021,6 +3332,9 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);
   });
 
   /* ================= boot ================= */
+  var wasOpen = false;
+  try { wasOpen = sessionStorage.getItem("pf_open") === "1"; } catch (e) { wasOpen = false; }
+  setLocked(!wasOpen);
   route();
   render();
 
