@@ -463,7 +463,7 @@ tr:last-child th,tr:last-child td{border-bottom:0}
 .ptitle p{margin-top:7px;color:var(--ink-2);font-size:13.6px;line-height:1.55}
 
 /* -- day note ----------------------------------------------------- */
-.notewrap{position:relative;margin-top:10px}
+.notewrap{display:block;position:relative;margin-top:10px}
 .notewrap textarea{width:100%;min-height:76px;resize:vertical;background:var(--raise);
   border:1px solid var(--line);border-radius:14px;color:var(--ink);
   font:400 14px/1.55 var(--ui);padding:24px 13px 11px;appearance:none;
@@ -1631,7 +1631,7 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);
     period: "week",
     view: "overview",
     dl: null,
-    sig: "",               /* account-shape signature, to avoid needless rebuilds */
+    sig: null,             /* account-shape signature, to avoid needless rebuilds */
     editing: null,         /* account id open in the sheet */
     draft: null,
     pendingDay: null, timer: null
@@ -1808,7 +1808,7 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);
     $("notein").disabled = true;
     ["carry", "addacct"].forEach(function (id) { $(id).disabled = true; });
     $("deskhint").textContent = why;
-    S.sig = "";
+    S.sig = null;
     if (S.ready) renderAccounts();
   }
 
@@ -3061,7 +3061,7 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);
     a.glyph = S.draft.glyph;
     a.photo = S.draft.photo;
     writeAccount(a);
-    S.sig = "";          /* identity changed: rebuild the card */
+    S.sig = null;        /* identity changed: rebuild the card */
     render();
     closeSheet();
   });
