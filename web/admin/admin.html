@@ -3284,6 +3284,22 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);
   });
   $("lb").addEventListener("click", function () { this.classList.remove("on"); });
 
+  /* The payout screenshots are served beside the page, and a host that does
+     not carry them (they are kept out of the public repository) would
+     otherwise leave two broken frames in the playbook. Drop a figure whose
+     image fails, and the whole strip once it is empty. */
+  function dropShot(img) {
+    var fig = img.closest(".shot");
+    if (fig) fig.remove();
+    var strip = document.querySelector(".proof");
+    if (strip && !strip.children.length) strip.remove();
+  }
+  document.querySelectorAll(".shot img").forEach(function (img) {
+    img.addEventListener("error", function () { dropShot(img); });
+    /* it may already have failed before this ran */
+    if (img.complete && img.naturalWidth === 0) dropShot(img);
+  });
+
   var rt;
   window.addEventListener("resize", function () {
     clearTimeout(rt);
